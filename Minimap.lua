@@ -78,7 +78,48 @@ end
 
 ------------------------------------------------------------------------
 -- Placing them (the math is Logic.MinimapOffset).
+-- One pass works from "pass", filled once per update, so placing a
+-- guildmate makes no new tables or functions.
 ------------------------------------------------------------------------
+local pass = {}
+
+-- Places one guildmate. Returns true when they are near enough to keep the
+-- fast pace (on the minimap, or close to its edge).
+local function place(m)
+    if ns.InMyGroup(m.name) then return false end
+    local P = pass
+    local x, y = spotOn(m, P.mapID)
+    if not x then return false end
+    local right, up, yards = Logic.MinimapOffset(P.px, P.py, x, y, P.wide, P.high, P.facing)
+    local near = yards <= P.radius + EDGE_RANGE
+    -- Off the minimap: a smaller, fainter dot on its edge, pointing the way.
+    local onEdge = not Logic.Inside(right, up, P.limit, P.round)
+    if onEdge then
+        if not P.edges or yards > EDGE_RANGE then return near end
+        right, up = Logic.ToEdge(right, up, P.limit, P.round)
+    end
+    local s = onEdge and P.edgeSize or P.size
+
+    P.n = P.n + 1
+    local p = getPin(P.n)
+    p.member = m
+    p.yards = yards
+    p:ClearAllPoints()
+    p:SetPoint("CENTER", Minimap, "CENTER", right * P.scale, up * P.scale)
+    -- The look only changes with the guildmate, their class or the size.
+    if p.size ~= s or p.class ~= m.class or p.dead ~= m.dead or not p.painted then
+        p.size, p.class, p.dead, p.painted = s, m.class, m.dead, true
+        p:SetSize(s, s)
+        p.edge:SetColorTexture(0, 0, 0, 0.85)
+        p.dot:SetColorTexture(ns.DotColor(m))
+    end
+    p:SetAlpha(ns.Freshness(m) * (onEdge and EDGE_ALPHA or 1))
+    p:Show()
+    return true
+end
+
+-- Returns true while some guildmate is near: then the dots move with me
+-- 20 times a second. With everyone far away, twice a second is enough.
 local function update()
     if not (ns.Get("show") and ns.Get("minimap")) or IsInInstance() or not Minimap:IsVisible() then
         hideFrom(1)
@@ -100,57 +141,32 @@ local function update()
         if not facing or issecret(facing) then hideFrom(1) return false end
     end
 
-    local half = Minimap:GetWidth() / 2
-    local scale = half / radius
-    local shape = GetMinimapShape and GetMinimapShape() or "ROUND"
-    local round = shape == "ROUND"
+    local P = pass
+    P.mapID, P.px, P.py, P.wide, P.high, P.facing, P.radius = mapID, px, py, wide, high, facing, radius
+    P.scale = Minimap:GetWidth() / 2 / radius
+    P.round = (GetMinimapShape and GetMinimapShape() or "ROUND") == "ROUND"
     local size = ns.Get("minimapSize")
-    size = size - size % 2
-    local edgeSize = math.max(6, size - 2)
-    local limit = radius - (size / 2 + 1) / scale   -- keep the whole dot inside the map
-    local edges = ns.Get("minimapEdge")
+    P.size = size - size % 2
+    P.edgeSize = math.max(6, P.size - 2)
+    P.limit = radius - (P.size / 2 + 1) / P.scale   -- keep the whole dot inside the map
+    P.edges = ns.Get("minimapEdge")
+    P.n = 0
 
-    local n = 0
-    local function place(m)
-        if ns.InMyGroup(m.name) then return end
-        local x, y = spotOn(m, mapID)
-        if not x then return end
-        local right, up, yards = Logic.MinimapOffset(px, py, x, y, wide, high, facing)
-        -- Off the minimap: a smaller, fainter dot on its edge, pointing the way.
-        local onEdge = not Logic.Inside(right, up, limit, round)
-        if onEdge then
-            if not edges or yards > EDGE_RANGE then return end
-            right, up = Logic.ToEdge(right, up, limit, round)
-        end
-        local s = onEdge and edgeSize or size
-
-        n = n + 1
-        local p = getPin(n)
-        p.member = m
-        p.yards = yards
-        p:ClearAllPoints()
-        p:SetPoint("CENTER", Minimap, "CENTER", right * scale, up * scale)
-        -- The look only changes with the guildmate, their class or the size.
-        if p.size ~= s or p.class ~= m.class or p.dead ~= m.dead or not p.painted then
-            p.size, p.class, p.dead, p.painted = s, m.class, m.dead, true
-            p:SetSize(s, s)
-            p.edge:SetColorTexture(0, 0, 0, 0.85)
-            p.dot:SetColorTexture(ns.DotColor(m))
-        end
-        p:SetAlpha(ns.Freshness(m) * (onEdge and EDGE_ALPHA or 1))
-        p:Show()
+    local near = false
+    for _, m in pairs(ns.members) do
+        if place(m) then near = true end
     end
-
-    for _, m in pairs(ns.members) do place(m) end
     if test then
         -- Sample spots are next to me; worked out again each second.
         if not samples or GetTime() - samplesAt > 1 then
             samples, samplesAt = ns.SampleDots and ns.SampleDots() or {}, GetTime()
         end
-        for _, m in ipairs(samples) do place(m) end
+        for _, m in ipairs(samples) do
+            if place(m) then near = true end
+        end
     end
-    hideFrom(n + 1)
-    return true
+    hideFrom(P.n + 1)
+    return near
 end
 
 function ns.StartMinimap()
