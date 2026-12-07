@@ -590,6 +590,11 @@ local function slash(msg)
         -- any order): shares of the count's size, for the font in use.
         -- Negative moves left or up. Not saved; send the numbers that look right.
         local n = ns.API and ns.Look.Nudge.daylight or ns.Look.Nudge.plain
+        -- "/gpins nudge reset": back to the values the addon started with.
+        ns.Look.NudgeStart = ns.Look.NudgeStart or { down = n.down, right = n.right, one = n.one }
+        if (msg or ""):lower():find("reset") then
+            for k, v in pairs(ns.Look.NudgeStart) do n[k] = v end
+        end
         for name, value in (msg or ""):gmatch("(%a+)%s+(%-?[%d%.]+)") do
             if n[name] and tonumber(value) then n[name] = tonumber(value) end
         end
