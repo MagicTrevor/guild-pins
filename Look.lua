@@ -74,7 +74,7 @@ end
 -- The game can't measure ink, so the shares were tuned in game on the
 -- sample badges and measured from screenshots.
 Look.Nudge = {
-    daylight = { down = -0.08, right = 0.03, one = 0.00 }, -- Daylight UI's fonts (measured from screenshots)
+    daylight = { down = -0.03, right = 0.03, one = 0.00 }, -- Daylight UI's fonts (measured from screenshots)
     plain    = { down = 0.03, right = 0.08, one = -0.04 },  -- Arial Narrow (tuned in game, measured from screenshots)
 }
 
