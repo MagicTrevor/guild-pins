@@ -37,6 +37,26 @@ function Look.Font()
     return API and API.Font() or STANDARD_TEXT_FONT
 end
 
+-- Anchors a frame, then moves it by less than a pixel so its middle falls
+-- on a whole screen pixel. Map pins sit at any fraction of a pixel; the
+-- circles are drawn unsnapped (to stay round) but text always snaps to
+-- whole pixels, so the same digit would sit differently in each badge.
+-- With every badge's middle on a pixel, each digit sits the same way.
+-- Frames snapped this way should have an even size in pixels.
+function Look.Snap(frame, point, rel, relPoint, x, y)
+    x, y = x or 0, y or 0
+    frame:ClearAllPoints()
+    frame:SetPoint(point, rel, relPoint, x, y)
+    local cx, cy = frame:GetCenter()
+    local _, height = GetPhysicalScreenSize()
+    if not (cx and height and height > 0) then return end
+    local k = frame:GetEffectiveScale() * height / 768   -- screen pixels per unit
+    local px, py = cx * k, cy * k
+    local dx, dy = (math.floor(px + 0.5) - px) / k, (math.floor(py + 0.5) - py) / k
+    frame:ClearAllPoints()
+    frame:SetPoint(point, rel, relPoint, x + dx, y + dy)
+end
+
 -- The font for counts in badges and stacks. The game's text font (Friz
 -- Quadrata) has old-style digits: its "1" looks like an "I" and sits low.
 -- The game's own number font (Arial Narrow) has plain, even digits.

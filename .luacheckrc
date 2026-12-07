@@ -26,7 +26,7 @@ read_globals = {
     "C_Map", "C_Minimap", "C_PartyInfo", "C_SuperTrack", "C_Timer",
     "ChatFrame_SendTell", "CreateSettingsListSectionHeaderInitializer", "DEAD", "ChatFrameUtil", "CreateFrame", "CreateFromMixins", "CreateVector2D",
     "Enum", "GameTooltip", "GetCVarBool", "GetGuildRosterInfo", "GetMinimapShape",
-    "GetNormalizedRealmName", "GetNumGuildMembers", "GetPlayerFacing", "GetTime", "INVITE",
+    "GetNormalizedRealmName", "GetNumGuildMembers", "GetPlayerFacing", "GetPhysicalScreenSize", "GetTime", "INVITE",
     "IsInGuild", "IsInInstance", "IsLoggedIn", "MapCanvasDataProviderMixin", "MapCanvasPinMixin",
     "MenuUtil", "Minimap", "MinimalSliderWithSteppersMixin", "RAID_CLASS_COLORS", "Settings",
     "STANDARD_TEXT_FONT", "UiMapPoint", "UNKNOWN", "UnitClass", "UnitInParty", "UnitInRaid",

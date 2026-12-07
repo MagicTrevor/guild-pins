@@ -253,9 +253,11 @@ function Pin:OnLoad()
     self:UseFrameLevelType("PIN_FRAME_LEVEL_GROUP_MEMBER")
     self:SetScalingLimits(1, 1.0, 1.3)
 
-    self.look = Look.Dot(self)
+    -- The dot and its count sit in "body", which Snap() keeps on whole pixels.
+    self.body = CreateFrame("Frame", nil, self)
+    self.look = Look.Dot(self.body)
 
-    self.count = Look.Text(self, "tiny", "CENTER")
+    self.count = Look.Text(self.body, "tiny", "CENTER")
     self.count:SetShadowOffset(0, 0)
 
     self.label = Look.Text(self, "tiny", "CENTER")
@@ -276,6 +278,7 @@ function Pin:Paint()
     local n = #list
     local size = n > 1 and opt.size + 4 or opt.size
     self:SetSize(size, size)
+    self.body:SetSize(size, size)
 
     -- A stack is as fresh as its freshest guildmate.
     local alpha = 0
@@ -292,7 +295,7 @@ function Pin:Paint()
     end
     if n > 1 then
         local text = n > 9 and "9+" or tostring(n)
-        Look.CenterCount(self.count, self, math.max(8, math.floor(size * (#text > 1 and 0.48 or 0.6) + 0.5)), text)
+        Look.CenterCount(self.count, self.body, math.max(8, math.floor(size * (#text > 1 and 0.48 or 0.6) + 0.5)), text)
         self.count:SetTextColor(C.VALUE[1], C.VALUE[2], C.VALUE[3])
         self.count:Show()
     else
@@ -307,11 +310,16 @@ function Pin:Paint()
     end
 end
 
+function Pin:Snap()
+    Look.Snap(self.body, "CENTER", self, "CENTER")
+end
+
 function Pin:OnAcquired(list, x, y)
     self.list = list
     self.hover = false
     self:SetPosition(x, y)
     self:Paint()
+    self:Snap()
 end
 
 function Pin:OnMouseEnter()
@@ -345,7 +353,10 @@ function ZonePin:OnLoad()
     self:UseFrameLevelType("PIN_FRAME_LEVEL_VEHICLE_BELOW_GROUP_MEMBER")
     self:SetScalingLimits(1, 1.0, 1.3)
     self.badge = Look.Badge(self)
-    self.badge:SetPoint("CENTER")
+end
+
+function ZonePin:Snap()
+    Look.Snap(self.badge, "CENTER", self, "CENTER")
 end
 
 -- A little see-through, so a zone name under it stays readable; solid on hover.
@@ -364,6 +375,7 @@ function ZonePin:OnAcquired(group, x, y)
     self.hover = false
     self:SetPosition(x, y)
     self:Paint()
+    self:Snap()
 end
 
 function ZonePin:OnMouseEnter()
@@ -512,6 +524,7 @@ local function showBanner(group)
     banner.width = nil       -- the font or look may have changed
     banner:Paint()
     placeBanner()
+    Look.Snap(banner.badge, "LEFT", banner, "LEFT", BANNER_PAD, 0)
     banner:Show()
     if banner.hover then zoneTooltip(banner, group) end
 end
@@ -725,7 +738,19 @@ function ns.StartMap()
     end
 
     -- Zooming changes which dots overlap.
+    -- Panning and zooming move the pins by fractions of a pixel: snap again.
+    local function snapAll(map)
+        for _, template in ipairs({ TEMPLATE, ZONE_TEMPLATE }) do
+            for pin in map:EnumeratePinsByTemplate(template) do pin:Snap() end
+        end
+    end
+
+    function Provider:OnCanvasPanChanged()
+        try(snapAll, self:GetMap())
+    end
+
     function Provider:OnCanvasScaleChanged()
+        try(snapAll, self:GetMap())
         ns.Refresh()
     end
 
