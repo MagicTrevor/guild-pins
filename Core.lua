@@ -32,6 +32,7 @@ ns.DEFAULTS = {
     minimapEdge = true, -- guildmates just off the minimap show on its edge
     afk      = true,   -- stop sharing while AFK
     pvp      = false,  -- stop sharing while flagged for PvP
+    notePos   = "BOTTOMRIGHT", -- the zone map note's corner
     dotShape  = "round",  -- round, square or diamond
     dotBorder = "dark",   -- dark, light or none
     dotColor  = "class",  -- class (each guildmate's class color) or accent (one color)

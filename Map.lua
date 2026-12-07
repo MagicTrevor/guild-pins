@@ -348,10 +348,14 @@ function ZonePin:OnLoad()
     self.badge:SetPoint("CENTER")
 end
 
+-- A little see-through, so a zone name under it stays readable; solid on hover.
+local BADGE_ALPHA = 0.8
+
 function ZonePin:Paint()
     local n = #self.group.list
     local size = badgeSize(n)
     self:SetSize(size, size)
+    self:SetAlpha(self.hover and 1 or BADGE_ALPHA)
     self.badge:Paint(n, size, self.hover)
 end
 
@@ -398,7 +402,6 @@ local BANNER_GAP    = 7     -- badge to text
 local function makeBanner()
     local container = WorldMapFrame:GetCanvasContainer()
     local f = CreateFrame("Frame", nil, container)
-    f:SetPoint("BOTTOMLEFT", container, "BOTTOMLEFT", 10, 10)
     f:SetHeight(BANNER_HEIGHT)
     -- Above the canvas's topmost pin range. Our own frame: nothing of the
     -- game's is moved or changed.
@@ -455,6 +458,16 @@ local function showBanner(group)
         return
     end
     banner = banner or makeBanner()
+    -- In the corner the player picked, clear of the map's own text there.
+    local corner = ns.Get("notePos")
+    if banner.corner ~= corner then
+        banner.corner = corner
+        local container = WorldMapFrame:GetCanvasContainer()
+        local x = corner:find("LEFT") and 10 or -10
+        local y = corner:find("BOTTOM") and 10 or -10
+        banner:ClearAllPoints()
+        banner:SetPoint(corner, container, corner, x, y)
+    end
     banner.group = group
     banner.width = nil       -- the font or look may have changed
     banner:Paint()

@@ -44,7 +44,7 @@ Guild Pins puts a dot on your maps for every guildmate who runs it, at their exa
 The game gives no positions for guildmates outside your group, but the guild roster knows their zone. Guild Pins uses it:
 
 - On continent and world maps: a count badge on each zone, slightly bigger for busy zones. Click it to open that zone.
-- On a zone's own map: a small note in the corner, "3 guildmates in this zone".
+- On a zone's own map: a small note in a corner you pick, "3 guildmates in this zone".
 - Hover either for names, levels and dungeons.
 
 **Made to fit in**
@@ -94,6 +94,7 @@ Without Daylight UI: **Options > AddOns > Guild Pins**. With Daylight UI: its op
 | | Stop while flagged for PvP | Off |
 | World map | Show guildmates | On |
 | | Show everyone else by zone | On |
+| | Zone note corner | Bottom right |
 | | Show names over dots | Off |
 | | Dot size | 14 px |
 | Minimap | Show on the minimap | On |

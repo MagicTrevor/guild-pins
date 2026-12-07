@@ -102,10 +102,11 @@ function Logic.Freshness(age)
     return math.max(0.35, 1 - (age - 45) / 45 * 0.65)
 end
 
--- A zone badge's diameter for a count: the dot size plus 6, then a step up
+-- A zone badge's diameter for a count: the dot size plus 4, then a step up
 -- at 3, 6 and 10. Always even, so its middle falls between two pixels.
+-- Kept small: badges sit on zone names and level ranges.
 function Logic.BadgeSize(dotSize, count)
-    local size = dotSize + 6
+    local size = dotSize + 4
     if count >= 10 then size = size + 6
     elseif count >= 6 then size = size + 4
     elseif count >= 3 then size = size + 2 end
