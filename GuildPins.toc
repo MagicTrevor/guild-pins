@@ -4,10 +4,10 @@
 ## Author: MagicTrevor
 ## Version: 0.4.0
 ## OptionalDeps: DaylightUI
-## SavedVariables: DaylightUI_GuildPinsDB
-## Group: DaylightUI_GuildPins
+## SavedVariables: GuildPinsDB
+## Group: GuildPins
 ## X-License: MIT
-## IconTexture: Interface\AddOns\DaylightUI_GuildPins\Media\icon
+## IconTexture: Interface\AddOns\GuildPins\Media\icon
 
 Locales.lua
 Logic.lua

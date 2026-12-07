@@ -4,6 +4,7 @@ Versions follow [semantic versioning](https://semver.org/). From 1.0 on, the mes
 
 ## 0.4.0 (not released)
 
+- The addon folder is now `GuildPins` (was `DaylightUI_GuildPins`): it runs on its own, and Daylight UI is optional. Delete the old folder when updating; settings start from defaults once.
 - Zone badges are smaller and a little see-through, so the zone names and levels under them stay readable.
 - The zone map note's corner is a setting (default top left), to keep clear of the map's own buttons and other addons' map text.
 - The zone map note slides clear of the map's own buttons (the quest log toggle, the coordinates, the floor menu, the tracking buttons) in whichever corner it sits.

@@ -6,7 +6,7 @@
 local _, ns = ...
 
 ns.Digits = {
-    file = "Interface\\AddOns\\DaylightUI_GuildPins\\Media\\digits",
+    file = "Interface\\AddOns\\GuildPins\\Media\\digits",
     cells = 16,
     order = '0123456789+',
     height = 0.7812,

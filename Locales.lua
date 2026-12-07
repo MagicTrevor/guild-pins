@@ -16,7 +16,7 @@ local L = setmetatable({}, { __index = function(_, key) return key end })
 ns.L = L
 
 -- One line in chat, with the addon's icon and name in front.
-local ICON = "|TInterface\\AddOns\\DaylightUI_GuildPins\\Media\\icon:0|t "
+local ICON = "|TInterface\\AddOns\\GuildPins\\Media\\icon:0|t "
 function ns.Print(text)
     print(ICON .. "|cff66bff2" .. L["Guild Pins"] .. "|r: " .. text)
 end

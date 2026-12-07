@@ -59,10 +59,10 @@ The game gives no positions for guildmates outside your group, but the guild ros
 1. Download the latest release zip from the [Releases page](https://github.com/MagicTrevor/guild-pins/releases).
 2. Unzip it into your AddOns folder, for example:
    `World of Warcraft\_forever_\Interface\AddOns\`
-3. Check that the folder is named exactly **`DaylightUI_GuildPins`**, with the `.toc` file directly inside it.
+3. Check that the folder is named exactly **`GuildPins`**, with the `.toc` file directly inside it.
 4. Restart the game, or `/reload` if it is already running, and make sure Guild Pins is ticked in the AddOns list.
 
-> Downloading the repository with **Code > Download ZIP** gives a folder named `guild-pins-main`. Rename it to `DaylightUI_GuildPins`, or the game won't load it.
+> Downloading the repository with **Code > Download ZIP** gives a folder named `guild-pins-main`. Rename it to `GuildPins`, or the game won't load it.
 
 ## Getting started
 
@@ -165,14 +165,14 @@ Open an [issue](https://github.com/MagicTrevor/guild-pins/issues) with:
 - the full error from [BugSack](https://www.curseforge.com/wow/addons/bugsack), if there was one;
 - whether Daylight UI is installed.
 
-Guild Pins reports each error once per session. To report repeats too, run `/run DaylightUI_GuildPinsDebug = true`.
+Guild Pins reports each error once per session. To report repeats too, run `/run GuildPinsDebug = true`.
 
 ## Contributing
 
 Pull requests are welcome. For development, link the repository into your AddOns folder under the addon's name and `/reload` after each change:
 
 ```sh
-ln -s /path/to/guild-pins "/path/to/World of Warcraft/_forever_/Interface/AddOns/DaylightUI_GuildPins"
+ln -s /path/to/guild-pins "/path/to/World of Warcraft/_forever_/Interface/AddOns/GuildPins"
 ```
 
 Before a commit, run:

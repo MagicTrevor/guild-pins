@@ -3,7 +3,7 @@
 local function load()
     local ns = {}
     local chunk = assert(loadfile("Logic.lua"))
-    chunk("DaylightUI_GuildPins", ns)
+    chunk("GuildPins", ns)
     return ns.Logic
 end
 

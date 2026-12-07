@@ -80,7 +80,7 @@ ns.issecret = issecret
 local reported = {}
 local function report(err)
     local key = tostring(err)
-    if reported[key] and not DaylightUI_GuildPinsDebug then return end
+    if reported[key] and not GuildPinsDebug then return end
     reported[key] = true
     local handler = geterrorhandler and geterrorhandler()
     if handler then
@@ -98,7 +98,7 @@ local try = ns.try
 
 ------------------------------------------------------------------------
 -- Settings: in Daylight UI's profile with Daylight UI, else in our own
--- saved variable (DaylightUI_GuildPinsDB).
+-- saved variable (GuildPinsDB).
 ------------------------------------------------------------------------
 local db
 
@@ -693,8 +693,8 @@ boot:RegisterEvent("ADDON_LOADED")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", function(self, event, name)
     if event == "ADDON_LOADED" and name == ADDON then
-        DaylightUI_GuildPinsDB = type(DaylightUI_GuildPinsDB) == "table" and DaylightUI_GuildPinsDB or {}
-        db = DaylightUI_GuildPinsDB
+        GuildPinsDB = type(GuildPinsDB) == "table" and GuildPinsDB or {}
+        db = GuildPinsDB
         if ns.OnDBReady then try(ns.OnDBReady) end
     elseif event == "PLAYER_LOGIN" then
         self:UnregisterAllEvents()

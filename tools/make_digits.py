@@ -60,7 +60,7 @@ with open("Digits.lua", "w") as f:
     f.write("-- height: a digit's ink height, as a share of its cell.\n\n")
     f.write("local _, ns = ...\n\n")
     f.write("ns.Digits = {\n")
-    f.write('    file = "Interface\\\\AddOns\\\\DaylightUI_GuildPins\\\\Media\\\\digits",\n')
+    f.write('    file = "Interface\\\\AddOns\\\\GuildPins\\\\Media\\\\digits",\n')
     f.write("    cells = 16,\n")
     f.write("    order = %r,\n" % GLYPHS)
     f.write("    height = %.4f,\n" % height)

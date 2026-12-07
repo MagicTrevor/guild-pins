@@ -2,10 +2,10 @@
 -- With Daylight UI: a plugin with its own page in Daylight UI's options
 -- window, its settings in Daylight UI's profiles, test mode and /dui guildpins.
 -- Without it: a page in the game's Settings window (Options > AddOns), saved
--- in DaylightUI_GuildPinsDB.
+-- in GuildPinsDB.
 --
 -- Moving between the two keeps the player's choices: as a plugin, every
--- setting is copied into DaylightUI_GuildPinsDB as well, and the first start
+-- setting is copied into GuildPinsDB as well, and the first start
 -- as a plugin after running on its own copies that file's settings in.
 
 local ADDON, ns = ...
@@ -196,7 +196,7 @@ function ns.OnDBReady()
             local varType = Settings.VarType.Number
             if row.type == "toggle" then varType = Settings.VarType.Boolean end
             if row.type == "dropdown" then varType = Settings.VarType.String end
-            local setting = Settings.RegisterAddOnSetting(category, "DaylightUI_GuildPins_" .. key, key, db,
+            local setting = Settings.RegisterAddOnSetting(category, "GuildPins_" .. key, key, db,
                 varType, row.label, ns.DEFAULTS[key])
             setting:SetValueChangedCallback(function() try(ns.OnSettingChanged, key) end)
 

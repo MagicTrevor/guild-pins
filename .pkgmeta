@@ -1,4 +1,4 @@
-package-as: DaylightUI_GuildPins
+package-as: GuildPins
 
 ignore:
   - .luacheckrc

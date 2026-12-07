@@ -10,8 +10,8 @@ ignore = {
 
 -- Globals this addon defines.
 globals = {
-    "DaylightUI_GuildPinsDB",
-    "DaylightUI_GuildPinsDebug",
+    "GuildPinsDB",
+    "GuildPinsDebug",
     "DaylightUIGuildPinsPinMixin",
     "DaylightUIGuildPinsZonePinMixin",
     "SLASH_DAYLIGHTUIGUILDPINS1",
