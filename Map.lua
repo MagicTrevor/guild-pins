@@ -1,5 +1,5 @@
--- Guild Map: what goes on the world map.
---   Dots     guildmates who run Guild Map, at their exact spot (any map).
+-- Guild Pins: what goes on the world map.
+--   Dots     guildmates who run Guild Pins, at their exact spot (any map).
 --   Markers  the others, one count badge per zone (continent and world maps).
 --   Banner   the others in the zone on show, in the map's corner (zone maps).
 
@@ -7,8 +7,8 @@ local _, ns = ...
 local Look = ns.Look
 local try = ns.try
 
-local TEMPLATE      = "DaylightUIGuildMapPinTemplate"
-local ZONE_TEMPLATE = "DaylightUIGuildMapZonePinTemplate"
+local TEMPLATE      = "DaylightUIGuildPinsPinTemplate"
+local ZONE_TEMPLATE = "DaylightUIGuildPinsZonePinTemplate"
 local TOOLTIP_MAX   = 20
 
 local Provider   -- the world map data provider, once the map is loaded
@@ -431,8 +431,8 @@ function ns.StartMap()
         return false
     end
 
-    DaylightUIGuildMapPinMixin = CreateFromMixins(MapCanvasPinMixin, Pin)
-    DaylightUIGuildMapZonePinMixin = CreateFromMixins(MapCanvasPinMixin, ZonePin)
+    DaylightUIGuildPinsPinMixin = CreateFromMixins(MapCanvasPinMixin, Pin)
+    DaylightUIGuildPinsZonePinMixin = CreateFromMixins(MapCanvasPinMixin, ZonePin)
 
     Provider = CreateFromMixins(MapCanvasDataProviderMixin)
 

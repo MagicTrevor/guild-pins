@@ -1,8 +1,8 @@
--- Guild Map: settings pages.
+-- Guild Pins: settings pages.
 -- With Daylight UI: a plugin with its own page in Daylight UI's options
--- window, its settings in Daylight UI's profiles, test mode and /dui guildmap.
+-- window, its settings in Daylight UI's profiles, test mode and /dui guildpins.
 -- Without it: a page in the game's Settings window (Options > AddOns), saved
--- in DaylightUI_GuildMapDB.
+-- in DaylightUI_GuildPinsDB.
 
 local ADDON, ns = ...
 local API = ns.API
@@ -18,7 +18,7 @@ local ROWS = {
       needs = "share" },
     { group = "World map" },
     { type = "toggle", key = "show", label = "Show guildmates",
-      desc = "A dot in their class color for each guildmate who runs Guild Map. Group members keep the game's own icons." },
+      desc = "A dot in their class color for each guildmate who runs Guild Pins. Group members keep the game's own icons." },
     { type = "toggle", key = "zones", label = "Show everyone else by zone",
       desc = "From the guild roster, which gives zones but no spots: a count on each zone on continent maps, and a note in the corner of a zone's map. Hover either for names.",
       needs = "show" },
@@ -59,8 +59,8 @@ if API then
         end
     end
 
-    me.RegisterTestPart("pins", "Guild map sample pins", true)
-    me.RegisterCommand("guildmap", function() try(ns.List) end, "List guildmates on the map")
+    me.RegisterTestPart("pins", "Guild Pins samples", true)
+    me.RegisterCommand("guildpins", function() try(ns.List) end, "List guildmates on the map")
 
     me.On("SettingChanged", function(scope, path)
         if scope == ADDON then ns.OnSettingChanged(path) end
@@ -70,11 +70,11 @@ if API then
 
     DaylightUI:RegisterModule(ADDON, {
         plugin = ADDON,
-        label = "Guild Map",
+        label = "Guild Pins",
         defaults = ns.DEFAULTS,
         options = { pages = {
-            { id = "main", label = "Guild Map",
-              desc = "Guildmates who also run Guild Map show at their exact spot; everyone else by zone.",
+            { id = "main", label = "Guild Pins",
+              desc = "Guildmates who also run Guild Pins show at their exact spot; everyone else by zone.",
               groups = groups },
         } },
         OnEnable = function() try(ns.Start) end,
@@ -84,7 +84,7 @@ if API then
         if API.OpenOptions then
             API.OpenOptions(ADDON .. ".main")
         else
-            print("|cff66bff2Guild Map|r: /dui, then Plugins > Guild.")
+            print("|cff66bff2Guild Pins|r: /dui, then Plugins > Guild.")
         end
     end
     return
@@ -98,14 +98,14 @@ local category
 function ns.OnDBReady()
     if category or not (Settings and Settings.RegisterVerticalLayoutCategory) then return end
     local db = ns.DB()
-    category = Settings.RegisterVerticalLayoutCategory("Guild Map")
+    category = Settings.RegisterVerticalLayoutCategory("Guild Pins")
 
     local made = {}
     for _, row in ipairs(ROWS) do
         if row.key then
             local key = row.key
             local varType = row.type == "toggle" and Settings.VarType.Boolean or Settings.VarType.Number
-            local setting = Settings.RegisterAddOnSetting(category, "DaylightUI_GuildMap_" .. key, key, db,
+            local setting = Settings.RegisterAddOnSetting(category, "DaylightUI_GuildPins_" .. key, key, db,
                 varType, row.label, ns.DEFAULTS[key])
             setting:SetValueChangedCallback(function() try(ns.OnSettingChanged, key) end)
 

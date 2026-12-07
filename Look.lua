@@ -1,4 +1,4 @@
--- Guild Map: the look.
+-- Guild Pins: the look.
 -- With Daylight UI (API 1.3 or newer) every font, color and shell comes from
 -- DaylightUI.API, so the map pieces follow the player's Daylight UI choices.
 -- Without it, the same calls give a plain look built from the game's own font
@@ -9,7 +9,7 @@ local _, ns = ...
 local API = DaylightUI and DaylightUI.API
 if API and (API.major ~= 1 or (API.minor or 0) < 3) then
     -- Too old or too new to plug into: run on our own, and say why once.
-    print("|cff66bff2Guild Map|r: this Daylight UI version can't take the plugin; running on its own.")
+    print("|cff66bff2Guild Pins|r: this Daylight UI version can't take the plugin; running on its own.")
     API = nil
 end
 ns.API = API            -- nil when running on its own

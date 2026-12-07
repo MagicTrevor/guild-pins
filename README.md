@@ -1,12 +1,12 @@
-# Guild Map
+# Guild Pins
 
 A small addon for WoW: Forever that shows where your guildmates are on the world map. It works on its own, and it becomes a [Daylight UI](https://www.curseforge.com/wow/addons/daylightui) plugin when Daylight UI is installed.
 
 ## What it shows
 
-The game gives no positions for guildmates outside your group, so Guild Map shows two kinds of guildmate:
+The game gives no positions for guildmates outside your group, so Guild Pins shows two kinds of guildmate:
 
-- **Guildmates who run Guild Map** show as a round dot in their class color, at their exact spot, on zone, continent and world maps. Each player sends their own map position to the guild's hidden addon channel.
+- **Guildmates who run Guild Pins** show as a round dot in their class color, at their exact spot, on zone, continent and world maps. Each player sends their own map position to the guild's hidden addon channel.
 - **Everyone else online** shows by zone, from the guild roster (which gives zone names but no position):
   - On continent and world maps, a small count badge sits on each zone. Busy zones get a slightly bigger badge.
   - On a zone's own map, a small note in the bottom-left corner says how many guildmates are in that zone.
@@ -20,16 +20,16 @@ Nothing is sent from dungeons or raids. When you enter one, or log out, your dot
 
 - Fonts, colors, the accent and the note's panel follow your Daylight UI look.
 - Settings: Daylight UI's options window, Plugins > Guild. They are saved in your Daylight UI profile.
-- `/dui guildmap` lists the guildmates on the map.
-- `/dui test` with "Guild map sample pins" ticked draws sample dots next to you and a sample zone badge on your zone.
-- General > Plugins can turn Guild Map off for a character.
+- `/dui guildpins` lists the guildmates on the map.
+- `/dui test` with "Guild Pins samples" ticked draws sample dots next to you and a sample zone badge on your zone.
+- General > Plugins can turn Guild Pins off for a character.
 
 ## On its own
 
-- Settings: Options > AddOns > Guild Map. They are saved in `DaylightUI_GuildMapDB`.
-- `/guildmap` lists the guildmates on the map. `/guildmap test` turns the sample pins on and off. `/guildmap options` opens the settings.
+- Settings: Options > AddOns > Guild Pins. They are saved in `DaylightUI_GuildPinsDB`.
+- `/guildpins` lists the guildmates on the map. `/guildpins test` turns the sample pins on and off. `/guildpins options` opens the settings.
 
-The `/guildmap` command works in both modes.
+The `/guildpins` command works in both modes.
 
 ## Settings
 
@@ -46,8 +46,8 @@ Share my location, update interval, show guildmates, show everyone else by zone,
 Symlink the repository into the game's AddOns folder, then `/reload` in game after each change:
 
 ```sh
-ln -s /var/mnt/Misc/repos/DaylightUI_GuildMap \
-  "$HOME/.local/share/Steam/steamapps/compatdata/2698305339/pfx/drive_c/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns/DaylightUI_GuildMap"
+ln -s /var/mnt/Misc/repos/DaylightUI_GuildPins \
+  "$HOME/.local/share/Steam/steamapps/compatdata/2698305339/pfx/drive_c/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns/DaylightUI_GuildPins"
 ```
 
-The first error always shows in chat. To see every error, run `/run DaylightUI_GuildMapDebug = true` and `/reload`. [BugSack](https://www.curseforge.com/wow/addons/bugsack) shows full Lua errors.
+The first error always shows in chat. To see every error, run `/run DaylightUI_GuildPinsDebug = true` and `/reload`. [BugSack](https://www.curseforge.com/wow/addons/bugsack) shows full Lua errors.

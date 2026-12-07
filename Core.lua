@@ -1,4 +1,4 @@
--- Guild Map: settings, the guild messages and the guild roster.
+-- Guild Pins: settings, the guild messages and the guild roster.
 --
 -- Each player with this addon sends their map position to the guild's addon
 -- channel every few seconds. Everyone else draws a pin for them on the world
@@ -10,7 +10,7 @@
 
 local ADDON, ns = ...
 
-ns.PREFIX = "DUIGuildMap"          -- addon message prefix (16 characters at most)
+ns.PREFIX = "DUIGuildPins"          -- addon message prefix (16 characters at most)
 local PROTO     = "1"               -- message format version
 local STALE     = 90                -- seconds without news before a pin goes away
 local HEARTBEAT = 30                -- send at least this often, even when standing still
@@ -32,9 +32,9 @@ ns.issecret = issecret
 local errorShown = false
 function ns.try(fn, ...)
     local ok, err = pcall(fn, ...)
-    if not ok and (not errorShown or DaylightUI_GuildMapDebug) then
+    if not ok and (not errorShown or DaylightUI_GuildPinsDebug) then
         errorShown = true
-        print("|cff66bff2Guild Map|r: " .. tostring(err))
+        print("|cff66bff2Guild Pins|r: " .. tostring(err))
     end
     return ok, err
 end
@@ -42,7 +42,7 @@ local try = ns.try
 
 ------------------------------------------------------------------------
 -- Settings: in Daylight UI's profile with Daylight UI, else in our own
--- saved variable (DaylightUI_GuildMapDB).
+-- saved variable (DaylightUI_GuildPinsDB).
 ------------------------------------------------------------------------
 local db
 
@@ -401,7 +401,7 @@ end
 
 ------------------------------------------------------------------------
 -- Test mode: sample pins, so the look can be checked alone.
--- /dui test with Daylight UI, /guildmap test without.
+-- /dui test with Daylight UI, /guildpins test without.
 ------------------------------------------------------------------------
 ns.testMode = false
 
@@ -422,7 +422,7 @@ function ns.OnSettingChanged(key)
 end
 
 ------------------------------------------------------------------------
--- /guildmap (and /dui guildmap): who is on the map.
+-- /guildpins (and /dui guildpins): who is on the map.
 ------------------------------------------------------------------------
 function ns.List()
     local Look = ns.Look
@@ -430,7 +430,7 @@ function ns.List()
     local keys = {}
     for key in pairs(members) do keys[#keys + 1] = key end
     table.sort(keys)
-    print("|cff66bff2Guild Map|r: " .. #keys .. " guildmate(s) sharing their location.")
+    print("|cff66bff2Guild Pins|r: " .. #keys .. " guildmate(s) sharing their location.")
     for _, key in ipairs(keys) do
         local m = members[key]
         local info = C_Map.GetMapInfo(m.mapID)
@@ -455,10 +455,10 @@ local function slash(msg)
     local word = (msg or ""):lower():match("^%s*(%S*)")
     if word == "test" then
         if ns.API then
-            print("|cff66bff2Guild Map|r: use /dui test and tick \"Guild map sample pins\".")
+            print("|cff66bff2Guild Pins|r: use /dui test and tick \"Guild Pins samples\".")
         else
             ns.testMode = not ns.testMode
-            print("|cff66bff2Guild Map|r: sample pins " .. (ns.testMode and "on" or "off") .. ".")
+            print("|cff66bff2Guild Pins|r: sample pins " .. (ns.testMode and "on" or "off") .. ".")
             ns.Refresh()
         end
     elseif word == "options" or word == "config" then
@@ -466,12 +466,12 @@ local function slash(msg)
     elseif word == "" or word == "list" then
         ns.List()
     else
-        print("|cff66bff2Guild Map|r: /guildmap [list | test | options]")
+        print("|cff66bff2Guild Pins|r: /guildpins [list | test | options]")
     end
 end
 
-SLASH_DAYLIGHTUIGUILDMAP1 = "/guildmap"
-SlashCmdList.DAYLIGHTUIGUILDMAP = function(msg) try(slash, msg) end
+SLASH_DAYLIGHTUIGUILDPINS1 = "/guildpins"
+SlashCmdList.DAYLIGHTUIGUILDPINS = function(msg) try(slash, msg) end
 
 -- Options.lua replaces this.
 function ns.OpenOptions() end
@@ -534,8 +534,8 @@ boot:RegisterEvent("ADDON_LOADED")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", function(self, event, name)
     if event == "ADDON_LOADED" and name == ADDON then
-        DaylightUI_GuildMapDB = type(DaylightUI_GuildMapDB) == "table" and DaylightUI_GuildMapDB or {}
-        db = DaylightUI_GuildMapDB
+        DaylightUI_GuildPinsDB = type(DaylightUI_GuildPinsDB) == "table" and DaylightUI_GuildPinsDB or {}
+        db = DaylightUI_GuildPinsDB
         if ns.OnDBReady then try(ns.OnDBReady) end
     elseif event == "PLAYER_LOGIN" then
         self:UnregisterAllEvents()

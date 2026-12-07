@@ -1,11 +1,11 @@
 ## Interface: 16001
-## Title: Guild Map
+## Title: Guild Pins
 ## Notes: Shows where your guildmates are on the world map. Works on its own, or as a Daylight UI plugin when Daylight UI is installed.
 ## Author: MagicTrevor
 ## Version: 0.2.0
 ## OptionalDeps: DaylightUI
-## SavedVariables: DaylightUI_GuildMapDB
-## Group: DaylightUI_GuildMap
+## SavedVariables: DaylightUI_GuildPinsDB
+## Group: DaylightUI_GuildPins
 ## X-License: MIT
 
 Look.lua
