@@ -6,10 +6,12 @@ A small addon for WoW: Forever that shows where your guildmates are on the world
 
 The game gives no positions for guildmates outside your group, so Guild Pins shows two kinds of guildmate:
 
-- **Guildmates who run Guild Pins** show as a round dot in their class color, at their exact spot, on zone, continent and world maps and on the minimap. Each player sends their own map position to the guild's hidden addon channel. A dot fades once its news is more than 45 seconds old.
+- **Guildmates who run Guild Pins** show as a round dot in their class color, at their exact spot, on zone, continent and world maps and on the minimap. Each player sends their own map position to the guild's hidden addon channel. A dot fades once its news is more than 45 seconds old, and turns gray while its guildmate is dead.
+  - Dots that would overlap (a crowd in a city) become one stack with the count in it; zoom in to split it.
+  - On the minimap, guildmates just off its edge (up to 1500 yards) show as a fainter dot on the edge, in their direction.
   - Click a dot to whisper. Right-click for a menu: whisper, invite, or set a map pin on their spot.
 - **Everyone else online** shows by zone, from the guild roster (which gives zone names but no position):
-  - On continent and world maps, a small count badge sits on each zone. Busy zones get a slightly bigger badge.
+  - On continent and world maps, a small count badge sits on each zone. Busy zones get a slightly bigger badge. Badges of small zones that would overlap merge into one.
   - On a zone's own map, a small note in the bottom-left corner says how many guildmates are in that zone.
   - Hover a badge or the note for names, levels and dungeons. Click a badge to open that zone's map.
   - Guildmates in places with no map spot are listed under "Also online" in those tooltips.
@@ -37,7 +39,11 @@ When a guildmate runs a newer version of Guild Pins, one line in chat says so.
 
 ## Settings
 
-Share my location, update interval, stop while AFK, stop while flagged for PvP, show guildmates, show everyone else by zone, show names, dot size, show on the minimap.
+- Sharing: share my location, update interval, stop while AFK, stop while flagged for PvP.
+- World map: show guildmates, show everyone else by zone, show names, dot size.
+- Minimap: show on the minimap, show who is nearby (dots on the edge), minimap dot size.
+
+The game's Settings window has a Defaults button for the page; Daylight UI's options have a reset arrow on each row.
 
 ## How it stays safe
 

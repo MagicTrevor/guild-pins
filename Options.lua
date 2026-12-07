@@ -37,9 +37,15 @@ local ROWS = {
       needs = "show" },
     { type = "slider", key = "size", label = "Dot size", min = 8, max = 24, step = 1, unit = "px",
       needs = "show" },
+    { group = "Minimap" },
     { type = "toggle", key = "minimap", label = "Show on the minimap",
-      desc = "Guildmates who run Guild Pins show on the minimap too, a little smaller. Click a dot to whisper, right-click for a menu.",
+      desc = "Guildmates who run Guild Pins show on the minimap too. Click a dot to whisper, right-click for a menu.",
       needs = "show" },
+    { type = "toggle", key = "minimapEdge", label = "Show who is nearby",
+      desc = "Guildmates just off the minimap (up to 1500 yards) show as a fainter dot on its edge, in their direction.",
+      needs = "minimap" },
+    { type = "slider", key = "minimapSize", label = "Minimap dot size", min = 6, max = 20, step = 1, unit = "px",
+      needs = "minimap" },
 }
 
 ------------------------------------------------------------------------
@@ -137,11 +143,16 @@ local category
 function ns.OnDBReady()
     if category or not (Settings and Settings.RegisterVerticalLayoutCategory) then return end
     local db = ns.DB()
-    category = Settings.RegisterVerticalLayoutCategory("Guild Pins")
+    local layout
+    category, layout = Settings.RegisterVerticalLayoutCategory("Guild Pins")
 
     local made = {}
     for _, row in ipairs(ROWS) do
-        if row.key then
+        if row.group then
+            if layout and CreateSettingsListSectionHeaderInitializer then
+                layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(row.group))
+            end
+        elseif row.key then
             local key = row.key
             local varType = row.type == "toggle" and Settings.VarType.Boolean or Settings.VarType.Number
             local setting = Settings.RegisterAddOnSetting(category, "DaylightUI_GuildPins_" .. key, key, db,

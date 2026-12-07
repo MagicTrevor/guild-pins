@@ -1,6 +1,7 @@
 -- Guild Pins: guildmates on the minimap.
 -- Only guildmates who run Guild Pins (exact spots) show here; the roster's
--- zone counts stay on the world map. The dots are our own frames on the
+-- zone counts stay on the world map. Guildmates a little beyond the
+-- minimap's edge show as fainter dots on the edge, in their direction. The dots are our own frames on the
 -- Minimap: nothing of the game's minimap is hooked or changed.
 
 local _, ns = ...
@@ -11,6 +12,8 @@ local issecret = ns.issecret
 
 local FAST = 0.05   -- seconds between moves while there is something to draw
 local SLOW = 0.5    -- seconds between checks while there is nothing
+local EDGE_RANGE = 1500   -- yards: guildmates further off than this get no edge dot
+local EDGE_ALPHA = 0.6
 
 local pins = {}     -- our dot frames, reused
 local driver        -- the frame whose OnUpdate moves the dots
@@ -101,10 +104,11 @@ local function update()
     local scale = half / radius
     local shape = GetMinimapShape and GetMinimapShape() or "ROUND"
     local round = shape == "ROUND"
-    local size = ns.Get("size")
-    size = math.max(8, size - 4)
+    local size = ns.Get("minimapSize")
     size = size - size % 2
+    local edgeSize = math.max(6, size - 2)
     local limit = radius - (size / 2 + 1) / scale   -- keep the whole dot inside the map
+    local edges = ns.Get("minimapEdge")
 
     local n = 0
     local function place(m)
@@ -112,7 +116,13 @@ local function update()
         local x, y = spotOn(m, mapID)
         if not x then return end
         local right, up, yards = Logic.MinimapOffset(px, py, x, y, wide, high, facing)
-        if not Logic.Inside(right, up, limit, round) then return end
+        -- Off the minimap: a smaller, fainter dot on its edge, pointing the way.
+        local onEdge = not Logic.Inside(right, up, limit, round)
+        if onEdge then
+            if not edges or yards > EDGE_RANGE then return end
+            right, up = Logic.ToEdge(right, up, limit, round)
+        end
+        local s = onEdge and edgeSize or size
 
         n = n + 1
         local p = getPin(n)
@@ -121,13 +131,13 @@ local function update()
         p:ClearAllPoints()
         p:SetPoint("CENTER", Minimap, "CENTER", right * scale, up * scale)
         -- The look only changes with the guildmate, their class or the size.
-        if p.size ~= size or p.class ~= m.class or p.dead ~= m.dead or not p.painted then
-            p.size, p.class, p.dead, p.painted = size, m.class, m.dead, true
-            p:SetSize(size, size)
+        if p.size ~= s or p.class ~= m.class or p.dead ~= m.dead or not p.painted then
+            p.size, p.class, p.dead, p.painted = s, m.class, m.dead, true
+            p:SetSize(s, s)
             p.edge:SetColorTexture(0, 0, 0, 0.85)
             p.dot:SetColorTexture(ns.DotColor(m))
         end
-        p:SetAlpha(ns.Freshness(m))
+        p:SetAlpha(ns.Freshness(m) * (onEdge and EDGE_ALPHA or 1))
         p:Show()
     end
 

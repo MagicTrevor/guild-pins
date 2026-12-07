@@ -161,6 +161,18 @@ function Logic.MinimapOffset(px, py, x, y, wide, high, facing)
     return right, up, math.sqrt(east * east + north * north)
 end
 
+-- Pulls an offset outside the minimap back onto its edge, same direction.
+function Logic.ToEdge(right, up, limit, round)
+    local reach
+    if round then
+        reach = math.sqrt(right * right + up * up)
+    else
+        reach = math.max(math.abs(right), math.abs(up))
+    end
+    if reach <= limit or reach == 0 then return right, up end
+    return right * limit / reach, up * limit / reach
+end
+
 -- True when an offset lies inside a minimap of this radius (yards); round
 -- or square.
 function Logic.Inside(right, up, limit, round)

@@ -27,6 +27,8 @@ ns.DEFAULTS = {
     size     = 14,     -- pin size in pixels
     interval = 5,      -- seconds between position checks
     minimap  = true,   -- draw guildmates on the minimap too
+    minimapSize = 10,  -- minimap dot size in pixels
+    minimapEdge = true, -- guildmates just off the minimap show on its edge
     afk      = true,   -- stop sharing while AFK
     pvp      = false,  -- stop sharing while flagged for PvP
 }

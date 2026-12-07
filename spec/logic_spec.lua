@@ -165,3 +165,22 @@ describe("stacks", function()
         assert.are.equal(2, #stacks)
     end)
 end)
+
+describe("minimap edge", function()
+    local function near(a, b) return math.abs(a - b) < 1e-9 end
+
+    it("leaves offsets inside alone", function()
+        local r, u = Logic.ToEdge(30, 40, 100, true)
+        assert.is_true(near(r, 30) and near(u, 40))
+    end)
+
+    it("pulls offsets outside onto a round edge, same direction", function()
+        local r, u = Logic.ToEdge(300, 400, 100, true)
+        assert.is_true(near(r, 60) and near(u, 80))
+    end)
+
+    it("pulls offsets outside onto a square edge", function()
+        local r, u = Logic.ToEdge(300, 150, 100, false)
+        assert.is_true(near(r, 100) and near(u, 50))
+    end)
+end)
