@@ -1,0 +1,6 @@
+package-as: DaylightUI_GuildPins
+
+ignore:
+  - .luacheckrc
+  - .pkgmeta
+  - .github

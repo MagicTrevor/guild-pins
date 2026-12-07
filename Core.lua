@@ -15,6 +15,9 @@ local PROTO     = "1"               -- message format version
 local STALE     = 90                -- seconds without news before a pin goes away
 local HEARTBEAT = 30                -- send at least this often, even when standing still
 local MOVED     = 0.002             -- smallest change in map position worth sending (a few yards)
+local REPLY_GAP = 15                -- seconds: answer a "who is where?" at most this often
+
+ns.VERSION = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version")) or "0"
 
 ns.DEFAULTS = {
     share    = true,   -- send my position to the guild
@@ -23,6 +26,9 @@ ns.DEFAULTS = {
     names    = false,  -- write each guildmate's name over their pin
     size     = 14,     -- pin size in pixels
     interval = 5,      -- seconds between position checks
+    minimap  = true,   -- draw guildmates on the minimap too
+    afk      = true,   -- stop sharing while AFK
+    pvp      = false,  -- stop sharing while flagged for PvP
 }
 
 local issecret = issecretvalue or function() return false end
@@ -64,11 +70,19 @@ function ns.Refresh() end
 
 ------------------------------------------------------------------------
 -- Guildmates we have heard from.
--- members[key] = { name, mapID, x, y, class, level, seen, cont, world }
--- "key" is ns.Key(name), always Name-Realm; "name" is the short form.
+-- members[key] = { name, full, mapID, x, y, class, level, version, seen,
+--                  cont, world, stamp }
+-- "key" (and "full") is ns.Key(name), always Name-Realm; "name" is the
+-- short form. "stamp" goes up each time the position changes.
 ------------------------------------------------------------------------
 local members = {}
 ns.members = members
+
+function ns.MemberCount()
+    local n = 0
+    for _ in pairs(members) do n = n + 1 end
+    return n
+end
 
 -- Turns a map position into a world position, so it can be drawn on any map
 -- that covers the same spot (the zone, its continent, the world).
@@ -125,11 +139,19 @@ local function sendLeave()
     end
 end
 
-local function tick(force)
-    if not ns.Get("share") then sendLeave() return end
-    if not IsInGuild() then return end
+-- Why my position is not shared right now, or nil when it is.
+local function holdReason()
+    if not ns.Get("share") then return "off" end
     -- No positions in dungeons and raids, and the game limits addon messages there.
-    if IsInInstance() then sendLeave() return end
+    if IsInInstance() then return "instance" end
+    if ns.Get("afk") and UnitIsAFK("player") then return "afk" end
+    if ns.Get("pvp") and UnitIsPVP("player") then return "pvp" end
+end
+ns.HoldReason = holdReason
+
+local function tick(force)
+    if not IsInGuild() then return end
+    if holdReason() then sendLeave() return end
 
     local mapID, x, y = ns.MyPosition()
     if not mapID then return end
@@ -141,7 +163,9 @@ local function tick(force)
     if not (force or moved or now - last.t >= HEARTBEAT) then return end
 
     local _, class = UnitClass("player")
-    local text = string.format("P%s;%d;%.4f;%.4f;%s;%d", PROTO, mapID, x, y, class or "", UnitLevel("player") or 0)
+    -- Fields after the level are new in 0.3; older versions ignore them.
+    local text = string.format("P%s;%d;%.4f;%.4f;%s;%d;%s", PROTO, mapID, x, y, class or "",
+        UnitLevel("player") or 0, ns.VERSION)
     if send(text) then
         last.mapID, last.x, last.y, last.t = mapID, x, y, now
     end
@@ -159,6 +183,47 @@ local function startTicker()
 end
 
 ------------------------------------------------------------------------
+-- "Who is where?": sent once after login, so guildmates standing still show
+-- at once instead of at their next heartbeat. Each answer waits a random
+-- moment, so a big guild doesn't answer all at once.
+------------------------------------------------------------------------
+local lastReply = -math.huge
+local function onHello()
+    if GetTime() - lastReply < REPLY_GAP or holdReason() then return end
+    lastReply = GetTime()
+    C_Timer.After(0.5 + math.random() * 2.5, function() try(tick, true) end)
+end
+
+local function sendHello()
+    send("Q" .. PROTO)
+end
+
+------------------------------------------------------------------------
+-- Version: one line in chat when a guildmate runs a newer version.
+------------------------------------------------------------------------
+local function versionParts(v)
+    local a, b, c = tostring(v):match("^(%d+)%.?(%d*)%.?(%d*)")
+    return tonumber(a) or 0, tonumber(b) or 0, tonumber(c) or 0
+end
+
+local function isNewer(v, than)
+    local a1, b1, c1 = versionParts(v)
+    local a2, b2, c2 = versionParts(than)
+    if a1 ~= a2 then return a1 > a2 end
+    if b1 ~= b2 then return b1 > b2 end
+    return c1 > c2
+end
+
+local toldNewer = false
+local function noteVersion(v)
+    if toldNewer or not v or not v:match("^%d+%.%d+") or not ns.VERSION:match("^%d") then return end
+    if isNewer(v, ns.VERSION) then
+        toldNewer = true
+        print("|cff66bff2Guild Pins|r: a guildmate runs version " .. v .. "; you have " .. ns.VERSION .. ".")
+    end
+end
+
+------------------------------------------------------------------------
 -- Hearing guildmates.
 ------------------------------------------------------------------------
 local function onMessage(prefix, text, channel, sender)
@@ -168,6 +233,10 @@ local function onMessage(prefix, text, channel, sender)
 
     local key = ns.Key(sender)
     local kind = text:sub(1, 1)
+    if kind == "Q" then
+        onHello()
+        return
+    end
     if kind == "L" then
         if members[key] then
             members[key] = nil
@@ -177,7 +246,8 @@ local function onMessage(prefix, text, channel, sender)
     end
     if kind ~= "P" then return end
 
-    local proto, mapID, x, y, class, level = strsplit(";", text:sub(2))
+    local now = GetTime()
+    local proto, mapID, x, y, class, level, version = strsplit(";", text:sub(2))
     if proto ~= PROTO then return end
     mapID, x, y, level = tonumber(mapID), tonumber(x), tonumber(y), tonumber(level)
     if not (mapID and x and y) or x < 0 or x > 1 or y < 0 or y > 1 then return end
@@ -185,13 +255,16 @@ local function onMessage(prefix, text, channel, sender)
     if class and not class:match("^%u+$") then class = nil end
     if level and (level < 1 or level > 100) then level = nil end
 
+    if version and (#version > 12 or not version:match("^[%w%.%-]+$")) then version = nil end
+
     local m = members[key]
     if not m then
-        m = { name = Ambiguate(sender, "none") }
+        m = { name = Ambiguate(sender, "none"), full = key, stamp = 0 }
         members[key] = m
+        noteVersion(version)
         ns.RosterChanged()       -- they leave the zone counts
     end
-    m.seen = GetTime()
+    m.seen, m.version = now, version
     -- A heartbeat from someone standing still changes nothing on the map.
     if m.mapID == mapID and m.x == x and m.y == y and m.class == class and m.level == level then
         return
@@ -200,6 +273,7 @@ local function onMessage(prefix, text, channel, sender)
     m.class = class
     m.level = level
     m.cont, m.world = ns.ToWorld(mapID, x, y)
+    m.stamp = m.stamp + 1
     ns.Refresh()
 end
 
@@ -212,6 +286,7 @@ local function sweep()
         end
     end
     if removed then ns.RosterChanged() end
+    ns.Refresh()   -- older dots fade
 end
 
 ------------------------------------------------------------------------
@@ -311,7 +386,7 @@ end
 -- The roster, read once per change and cached: the map redraws often
 -- (each guild message), the roster changes rarely.
 ------------------------------------------------------------------------
-local cache = { groups = {}, unmatched = 0, dirty = true }
+local cache = { groups = {}, unmatched = {}, dirty = true }
 
 function ns.ByLevel(a, b)
     if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) > (b.level or 0) end
@@ -349,8 +424,8 @@ local function eachOnline(fn)
 end
 
 local function readRoster()
-    local groups, unmatched = {}, 0
-    if not IsInGuild() then return groups, 0 end
+    local groups, unmatched = {}, {}
+    if not IsInGuild() then return groups, unmatched end
     local index = zoneIndex or partialIndex
     eachOnline(function(name, level, class, zone)
         if not zone or zone == "" or issecret(name) or issecret(zone) then return end
@@ -358,7 +433,7 @@ local function readRoster()
         if isMe(name) or members[ns.Key(name)] or ns.InMyGroup(short) then return end
         local z = index[zone]
         if not z then
-            unmatched = unmatched + 1
+            unmatched[#unmatched + 1] = { name = short, level = level, class = class, sub = zone }
             return
         end
         local g = groups[z.mapID]
@@ -370,12 +445,14 @@ local function readRoster()
     end)
     -- Sorted once here, for the tooltips: highest level first, then by name.
     for _, g in pairs(groups) do table.sort(g.list, ns.ByLevel) end
+    table.sort(unmatched, ns.ByLevel)
     return groups, unmatched
 end
 
 -- Online guildmates shown by zone only: not me, not in my group, and not
--- already drawn as an exact dot. Returns groups by zone map and how many
--- place names matched no map. The tables are shared: don't change them.
+-- already drawn as an exact dot. Returns groups by zone map, and a list of
+-- those in places that matched no map ("sub" is the place's name). The
+-- tables are shared: don't change them.
 function ns.RosterByZone()
     if updateIndex() then cache.dirty = true end
     if cache.dirty then
@@ -417,7 +494,7 @@ end
 ------------------------------------------------------------------------
 function ns.OnSettingChanged(key)
     if key == "interval" then startTicker() end
-    if key == "share" then try(tick, true) end
+    if key == "share" or key == "afk" or key == "pvp" then try(tick, true) end
     ns.Refresh()
 end
 
@@ -442,12 +519,19 @@ function ns.List()
         local count = 0
         for _, g in pairs(groups) do count = count + #g.list end
         print(string.format("  %s%d more online, shown by zone only.|r", Look.Hex(C.LABEL), count))
-        if unmatched > 0 then
-            print(string.format("  %s%d online in places with no map marker.|r", Look.Hex(C.OFF), unmatched))
+        if #unmatched > 0 then
+            print(string.format("  %s%d online in places with no map marker.|r", Look.Hex(C.OFF), #unmatched))
         end
     end
-    if not ns.Get("share") then
-        print("  " .. Look.Hex(C.WARN) .. "You are not sharing your own location.|r")
+    local why = holdReason()
+    if why then
+        local WHY = {
+            off = "You are not sharing your own location.",
+            instance = "Your location is not shared inside instances.",
+            afk = "Your location is not shared while you are AFK.",
+            pvp = "Your location is not shared while you are flagged for PvP.",
+        }
+        print("  " .. Look.Hex(C.WARN) .. WHY[why] .. "|r")
     end
 end
 
@@ -471,6 +555,7 @@ local function slash(msg)
 end
 
 SLASH_DAYLIGHTUIGUILDPINS1 = "/guildpins"
+SLASH_DAYLIGHTUIGUILDPINS2 = "/gpins"
 SlashCmdList.DAYLIGHTUIGUILDPINS = function(msg) try(slash, msg) end
 
 -- Options.lua replaces this.
@@ -509,6 +594,8 @@ function ns.Start()
     events:RegisterEvent("GROUP_ROSTER_UPDATE")
     events:RegisterEvent("GUILD_ROSTER_UPDATE")
     events:RegisterEvent("PLAYER_LOGOUT")
+    events:RegisterUnitEvent("PLAYER_FLAGS_CHANGED", "player")   -- AFK on and off
+    events:RegisterUnitEvent("UNIT_FACTION", "player")           -- PvP flag on and off
     events:SetScript("OnEvent", function(_, event, ...)
         if event == "CHAT_MSG_ADDON" then
             try(onMessage, ...)
@@ -523,9 +610,14 @@ function ns.Start()
     end)
 
     if ns.StartMap then try(ns.StartMap) end
+    if ns.StartMinimap then try(ns.StartMinimap) end
+    if ns.OnStarted then try(ns.OnStarted) end
     startTicker()
     C_Timer.NewTicker(15, function() try(sweep) end)
-    C_Timer.After(3, function() try(tick, true) end)
+    C_Timer.After(3, function()
+        try(tick, true)
+        if IsInGuild() then sendHello() end
+    end)
 end
 
 -- Our saved variable, and the start without Daylight UI.

@@ -17,12 +17,14 @@ local banner     -- the zone map banner, made on first use
 ------------------------------------------------------------------------
 -- Redraw, at most twice a second, and only while the map is open. With
 -- the map closed nothing is queued: the map redraws everything on show.
+-- With many guildmates sharing, redraws are spaced further apart (up to
+-- one every 1.5 seconds at 60 or more).
 ------------------------------------------------------------------------
 local refreshQueued = false
 function ns.Refresh()
     if refreshQueued or not (Provider and WorldMapFrame:IsShown()) then return end
     refreshQueued = true
-    C_Timer.After(0.5, function()
+    C_Timer.After(0.5 + math.min(1, ns.MemberCount() / 60), function()
         refreshQueued = false
         if Provider and Provider:GetMap() and WorldMapFrame:IsShown() then
             try(Provider.RefreshAllData, Provider)
@@ -43,7 +45,7 @@ local SAMPLE_ZONE = {   -- in tooltip order, like the roster's lists
     { name = "Emberglow",   level = 27, class = "WARLOCK" },
 }
 
-local function sampleDots()
+function ns.SampleDots()
     local mapID, x, y = ns.MyPosition()
     if not mapID then return {} end
     local list = {}
@@ -52,7 +54,7 @@ local function sampleDots()
         local cont, world = ns.ToWorld(mapID, sx, sy)
         list[i] = {
             name = s.name, class = s.class, level = s.level, mapID = mapID,
-            x = sx, y = sy, cont = cont, world = world, seen = GetTime(), sample = true,
+            x = sx, y = sy, cont = cont, world = world, seen = GetTime(), sample = true, stamp = 0,
         }
     end
     return list
@@ -95,8 +97,66 @@ local function zoneTooltip(owner, g)
     end
     if g.sample then
         GameTooltip:AddLine("Sample", C.OFF[1], C.OFF[2], C.OFF[3])
+    else
+        -- Guildmates in places the zone list doesn't know (no map spot).
+        local _, elsewhere = ns.RosterByZone()
+        if #elsewhere > 0 then
+            local names = {}
+            for i = 1, math.min(#elsewhere, 5) do
+                local p = elsewhere[i]
+                names[i] = p.name .. " (" .. p.sub .. ")"
+            end
+            if #elsewhere > 5 then names[#names + 1] = "+" .. (#elsewhere - 5) .. " more" end
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine("Also online: " .. table.concat(names, ", "), C.OFF[1], C.OFF[2], C.OFF[3], true)
+        end
     end
     GameTooltip:Show()
+end
+
+------------------------------------------------------------------------
+-- What a click on a dot does: left whispers, right opens a small menu.
+------------------------------------------------------------------------
+local function whisper(m)
+    if ChatFrameUtil and ChatFrameUtil.SendTell then
+        ChatFrameUtil.SendTell(m.full)
+    elseif ChatFrame_SendTell then
+        ChatFrame_SendTell(m.full)
+    end
+end
+
+local function canWaypoint(m)
+    return C_Map.SetUserWaypoint and UiMapPoint and C_Map.CanSetUserWaypointOnMap
+        and C_Map.CanSetUserWaypointOnMap(m.mapID)
+end
+
+local function setWaypoint(m)
+    C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(m.mapID, m.x, m.y))
+    if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
+        C_SuperTrack.SetSuperTrackedUserWaypoint(true)
+    end
+end
+
+local function dotMenu(owner, m)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+    MenuUtil.CreateContextMenu(owner, function(_, root)
+        root:CreateTitle(m.name)
+        root:CreateButton(WHISPER or "Whisper", function() whisper(m) end)
+        if C_PartyInfo and C_PartyInfo.InviteUnit then
+            root:CreateButton(INVITE or "Invite", function() C_PartyInfo.InviteUnit(m.full) end)
+        end
+        if canWaypoint(m) then
+            root:CreateButton("Set map pin here", function() setWaypoint(m) end)
+        end
+    end)
+end
+ns.DotClick = function(owner, m, button)
+    if m.sample or not m.full then return end
+    if button == "RightButton" then
+        dotMenu(owner, m)
+    else
+        whisper(m)
+    end
 end
 
 
@@ -127,9 +187,20 @@ function Pin:OnLoad()
     self.label:SetPoint("BOTTOM", self, "TOP", 0, 2)
 end
 
+-- Dots fade once news gets old: full until 45 seconds, then down to 35%
+-- when they go away (90 seconds).
+local function freshness(m)
+    if m.sample then return 1 end
+    local age = GetTime() - m.seen
+    if age <= 45 then return 1 end
+    return math.max(0.35, 1 - (age - 45) / 45 * 0.65)
+end
+ns.Freshness = freshness
+
 function Pin:Paint()
     local m = self.member
     self:SetSize(opt.size, opt.size)
+    self:SetAlpha(self.hover and 1 or freshness(m))
 
     if self.hover then
         local r, g, b = Look.Accent()
@@ -179,7 +250,14 @@ function Pin:OnMouseEnter()
         when = ago < 10 and "now" or (ago .. "s ago")
     end
     GameTooltip:AddDoubleLine(where, when, C.TEXT[1], C.TEXT[2], C.TEXT[3], C.OFF[1], C.OFF[2], C.OFF[3])
+    if not m.sample then
+        GameTooltip:AddLine("Click: whisper.  Right-click: menu.", C.OFF[1], C.OFF[2], C.OFF[3])
+    end
     GameTooltip:Show()
+end
+
+function Pin:OnMouseClickAction(button)
+    ns.DotClick(self, self.member, button)
 end
 
 function Pin:OnMouseLeave()
@@ -235,6 +313,17 @@ function ZonePin:OnMouseLeave()
     self.hover = false
     self:Paint()
     GameTooltip:Hide()
+end
+
+-- Clicks do what a click on the map does: left zooms into the zone, right
+-- goes up a level.
+function ZonePin:OnMouseClickAction(button)
+    local map = self:GetMap()
+    if button == "RightButton" then
+        map:NavigateToParentMap()
+    elseif self.group.mapID then
+        map:SetMapID(self.group.mapID)
+    end
 end
 
 ------------------------------------------------------------------------
@@ -398,7 +487,7 @@ local function refreshAll(self)
         end
     end
     if ns.TestShown() then
-        for _, m in ipairs(sampleDots()) do
+        for _, m in ipairs(ns.SampleDots()) do
             local x, y = project(m, mapID)
             if x then map:AcquirePin(TEMPLATE, m, x, y) end
         end

@@ -3,6 +3,10 @@
 -- window, its settings in Daylight UI's profiles, test mode and /dui guildpins.
 -- Without it: a page in the game's Settings window (Options > AddOns), saved
 -- in DaylightUI_GuildPinsDB.
+--
+-- Moving between the two keeps the player's choices: as a plugin, every
+-- setting is copied into DaylightUI_GuildPinsDB as well, and the first start
+-- as a plugin after running on its own copies that file's settings in.
 
 local ADDON, ns = ...
 local API = ns.API
@@ -16,6 +20,12 @@ local ROWS = {
     { type = "slider", key = "interval", label = "Update every", min = 2, max = 30, step = 1,
       desc = "Seconds between position checks. Nothing is sent while you stand still, apart from one message every 30 seconds.",
       needs = "share" },
+    { type = "toggle", key = "afk", label = "Stop while AFK",
+      desc = "Take your dot off your guild's maps while you are away.",
+      needs = "share" },
+    { type = "toggle", key = "pvp", label = "Stop while flagged for PvP",
+      desc = "Take your dot off your guild's maps while you are flagged for PvP.",
+      needs = "share" },
     { group = "World map" },
     { type = "toggle", key = "show", label = "Show guildmates",
       desc = "A dot in their class color for each guildmate who runs Guild Pins. Group members keep the game's own icons." },
@@ -26,6 +36,9 @@ local ROWS = {
       desc = "Write each name over its dot. Off: the name shows on hover.",
       needs = "show" },
     { type = "slider", key = "size", label = "Dot size", min = 8, max = 24, step = 1, unit = "px",
+      needs = "show" },
+    { type = "toggle", key = "minimap", label = "Show on the minimap",
+      desc = "Guildmates who run Guild Pins show on the minimap too, a little smaller. Click a dot to whisper, right-click for a menu.",
       needs = "show" },
 }
 
@@ -62,9 +75,35 @@ if API then
     me.RegisterTestPart("pins", "Guild Pins samples", true)
     me.RegisterCommand("guildpins", function() try(ns.List) end, "List guildmates on the map")
 
+    -- Keeps a copy of each setting in our own saved variable, for a start
+    -- without Daylight UI.
+    local function mirror(key)
+        local db = ns.DB()
+        if db and ns.DEFAULTS[key] ~= nil then db[key] = API.GetSetting(ADDON, key) end
+    end
+
     me.On("SettingChanged", function(scope, path)
-        if scope == ADDON then ns.OnSettingChanged(path) end
+        if scope == ADDON then
+            mirror(path)
+            ns.OnSettingChanged(path)
+        end
     end)
+
+    -- After login: bring settings in from a run without Daylight UI, once,
+    -- then copy them all out (a profile may have changed them).
+    function ns.OnStarted()
+        local db = ns.DB()
+        if not db then return end
+        if db.lastMode == "standalone" and me.Set then
+            for key in pairs(ns.DEFAULTS) do
+                if db[key] ~= nil and db[key] ~= API.GetSetting(ADDON, key) then
+                    me.Set(ADDON, key, db[key])
+                end
+            end
+        end
+        for key in pairs(ns.DEFAULTS) do mirror(key) end
+        db.lastMode = "plugin"
+    end
     me.On("StyleChanged", function() ns.Refresh() end)
     me.On("TestModeChanged", function() ns.Refresh() end)
 
@@ -129,6 +168,11 @@ function ns.OnDBReady()
     end
 
     Settings.RegisterAddOnCategory(category)
+end
+
+function ns.OnStarted()
+    local db = ns.DB()
+    if db then db.lastMode = "standalone" end
 end
 
 function ns.OpenOptions()
