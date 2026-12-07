@@ -185,7 +185,8 @@ busted        # tests for Logic.lua, in spec/
 | File | What it holds |
 |---|---|
 | `Logic.lua` | Pure logic with no game calls: message format, versions, stacking, minimap math. Tested. |
-| `Core.lua` | Settings, sending and hearing positions, the guild roster. |
+| `Core.lua` | Settings, sending and hearing positions. |
+| `Roster.lua` | Guildmates without the addon: the guild roster, matched to zones. |
 | `Map.lua` | The world map: dots, zone badges, the zone note. |
 | `Minimap.lua` | The minimap dots. |
 | `Look.lua` | Fonts, colors and shapes, from Daylight UI or the plain look. |
