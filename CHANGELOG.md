@@ -4,6 +4,7 @@ Versions follow [semantic versioning](https://semver.org/). From 1.0 on, the mes
 
 ## 0.4.0 (not released)
 
+- A logo: the addon's icon in the AddOns list and in front of its chat lines.
 - Dot styles: round, square or diamond; dark, light or no edge; class colors or one accent color; opacity; fading on or off.
 - Overlapping dots become one stack with the count in it; click for a menu per guildmate.
 - Overlapping zone badges on continent maps merge into one.

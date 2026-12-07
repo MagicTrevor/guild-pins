@@ -1,16 +1,16 @@
+<p align="center">
+  <img src="docs/banner.svg" alt="Guild Pins: see where your guildmates are, on the world map and the minimap" width="100%">
+</p>
+
+<p align="center">
+  <a href="#compatibility"><img src="https://img.shields.io/badge/WoW%3A%20Forever-Interface%2016001-c69b3a" alt="WoW: Forever, Interface 16001"></a>
+  <a href="#with-daylight-ui"><img src="https://img.shields.io/badge/Daylight%20UI-plugin-66bff2" alt="Daylight UI plugin"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/MagicTrevor/guild-pins" alt="License: MIT"></a>
+</p>
+
 # Guild Pins
 
-**See where your guildmates are, right on the world map and the minimap.**
-
-[![WoW: Forever](https://img.shields.io/badge/WoW%3A%20Forever-Interface%2016001-c69b3a)](#compatibility)
-[![Daylight UI plugin](https://img.shields.io/badge/Daylight%20UI-plugin-66bff2)](#with-daylight-ui)
-[![License: MIT](https://img.shields.io/github/license/MagicTrevor/guild-pins)](LICENSE)
-
 Guild Pins puts a dot on your maps for every guildmate who runs it, at their exact spot, and a count on each zone for everyone else online. No setup, no group needed: install it, and the guildmates who have it show up. It runs on its own, and turns into a [Daylight UI](https://www.curseforge.com/wow/addons/daylightui) plugin when Daylight UI is installed.
-
-<!-- Screenshots: add images to docs/screenshots/ and list them here, e.g.
-![World map with guildmates](docs/screenshots/worldmap.png)
--->
 
 ## Contents
 
@@ -199,7 +199,7 @@ Every text goes through `Locales.lua`, keyed by its English. Add a block for you
 
 ## Credits
 
-Written by MagicTrevor with Claude (Anthropic), using Claude Code. Commits Claude worked on carry a `Co-Authored-By` line.
+Written by MagicTrevor with Claude (Anthropic), using Claude Code. The logo and banner (`docs/`, `Media/icon.tga`) are original art made for Guild Pins, under the same MIT license as the code. Commits Claude worked on carry a `Co-Authored-By` line.
 
 ## License
 

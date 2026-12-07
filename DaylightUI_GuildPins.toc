@@ -7,6 +7,7 @@
 ## SavedVariables: DaylightUI_GuildPinsDB
 ## Group: DaylightUI_GuildPins
 ## X-License: MIT
+## IconTexture: Interface\AddOns\DaylightUI_GuildPins\Media\icon
 
 Locales.lua
 Logic.lua

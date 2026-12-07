@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400">
+  <!-- Guild Pins banner: the logo, the name, and a drawn map showing what the
+       addon draws. Original art, no game images. MIT like the code. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b2633"/>
+      <stop offset="1" stop-color="#0b1016"/>
+    </linearGradient>
+    <linearGradient id="pin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fd3f7"/>
+      <stop offset="1" stop-color="#3d9fd6"/>
+    </linearGradient>
+    <linearGradient id="land" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a3a2e"/>
+      <stop offset="1" stop-color="#1f2b23"/>
+    </linearGradient>
+    <clipPath id="card"><rect x="0" y="0" width="1280" height="400" rx="28"/></clipPath>
+    <clipPath id="mapclip"><rect x="720" y="40" width="520" height="320" rx="18"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <rect width="1280" height="400" fill="url(#bg)"/>
+    <g fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="2">
+      <path d="M-20 80 C 160 50, 300 120, 480 80 S 760 30, 900 70"/>
+      <path d="M-20 330 C 140 300, 320 370, 520 330 S 760 300, 900 340"/>
+      <path d="M-20 370 C 200 350, 380 400, 600 370"/>
+    </g>
+
+    <!-- Logo -->
+    <g transform="translate(64 100) scale(1.5625)">
+      <ellipse cx="64" cy="109" rx="16" ry="4" fill="#000" fill-opacity="0.35"/>
+      <path d="M64 16 C 42 16 26 32 26 53 C 26 78 64 108 64 108 C 64 108 102 78 102 53 C 102 32 86 16 64 16 Z"
+            fill="url(#pin)" stroke="#0b1016" stroke-width="3"/>
+      <circle cx="64" cy="53" r="25" fill="#0d1218"/>
+      <g stroke="#0d1218" stroke-width="2.5">
+        <circle cx="55" cy="46" r="8" fill="#f0c04a"/>
+        <circle cx="73" cy="46" r="8" fill="#7fd67f"/>
+        <circle cx="64" cy="62" r="8" fill="#c792ff"/>
+      </g>
+    </g>
+
+    <!-- Name and tagline -->
+    <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+      <text x="290" y="185" font-size="76" font-weight="700" fill="#ffffff">Guild Pins</text>
+      <text x="292" y="232" font-size="24" fill="#b8c4d0">See where your guildmates are,</text>
+      <text x="292" y="264" font-size="24" fill="#b8c4d0">on the world map and the minimap.</text>
+      <text x="292" y="312" font-size="17" fill="#66bff2" letter-spacing="1.5">STANDALONE  ·  DAYLIGHT UI PLUGIN</text>
+    </g>
+
+    <!-- The drawn map -->
+    <g clip-path="url(#mapclip)">
+      <rect x="720" y="40" width="520" height="320" fill="#16222c"/>
+      <path d="M700 120 C 780 70, 880 90, 960 60 S 1120 40, 1260 90 L 1260 380 L 700 380 Z" fill="url(#land)"/>
+      <path d="M760 380 C 800 300, 900 280, 980 300 S 1120 260, 1260 300 L 1260 380 Z" fill="#243328"/>
+      <g fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="2" stroke-dasharray="6 6">
+        <path d="M930 70 C 940 150, 900 220, 960 300 S 1000 360, 990 380"/>
+        <path d="M960 190 C 1050 170, 1120 200, 1260 180"/>
+      </g>
+      <g fill="none" stroke="#000000" stroke-opacity="0.25" stroke-width="2">
+        <path d="M1040 260 l 18 -14 l 18 14 l 18 -14"/>
+        <path d="M1100 320 l 14 -11 l 14 11 l 14 -11"/>
+      </g>
+    </g>
+    <rect x="720" y="40" width="520" height="320" rx="18" fill="none" stroke="#66bff2" stroke-opacity="0.35" stroke-width="2"/>
+
+    <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="700" text-anchor="middle">
+      <!-- Exact dots in class colors -->
+      <g stroke="#0b1016" stroke-width="3">
+        <circle cx="830" cy="150" r="10" fill="#f58cba"/>
+        <circle cx="905" cy="215" r="10" fill="#69ccf0"/>
+        <circle cx="1185" cy="125" r="10" fill="#abd473"/>
+        <circle cx="1010" cy="140" r="10" fill="#7a7a7a"/>
+      </g>
+      <!-- A hovered dot with its name -->
+      <circle cx="790" cy="245" r="10" fill="#c79c6e" stroke="#66bff2" stroke-width="3"/>
+      <text x="790" y="226" font-size="14" fill="#000" stroke="#000" stroke-width="3" stroke-linejoin="round">Brightmane</text>
+      <text x="790" y="226" font-size="14" fill="#ffffff">Brightmane</text>
+      <!-- A stack of three -->
+      <circle cx="1075" cy="205" r="14" fill="#fff569" stroke="#0b1016" stroke-width="3"/>
+      <text x="1075" y="211" font-size="16" fill="#000" stroke="#000" stroke-width="3" stroke-linejoin="round">3</text>
+      <text x="1075" y="211" font-size="16" fill="#ffffff">3</text>
+      <!-- A zone badge -->
+      <circle cx="1160" cy="265" r="17" fill="#0e1318" stroke="#66bff2" stroke-width="3"/>
+      <text x="1160" y="272" font-size="17" fill="#ffffff">5</text>
+    </g>
+
+    <!-- The zone note -->
+    <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+      <rect x="738" y="306" width="228" height="38" rx="6" fill="#0d1218" fill-opacity="0.9"/>
+      <rect x="738" y="306" width="3" height="38" fill="#66bff2"/>
+      <circle cx="762" cy="325" r="11" fill="#0e1318" stroke="#66bff2" stroke-width="2.5"/>
+      <text x="762" y="330" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+      <text x="782" y="330" font-size="15" fill="#e0cfa6">guildmates in this zone</text>
+    </g>
+  </g>
+</svg>

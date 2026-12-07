@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Guild Pins logo: a map pin holding three guildmates' dots. Original art, MIT like the code. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2633"/>
+      <stop offset="1" stop-color="#0d1218"/>
+    </linearGradient>
+    <linearGradient id="pin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fd3f7"/>
+      <stop offset="1" stop-color="#3d9fd6"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="4" y="4" width="120" height="120" rx="24"/></clipPath>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="24" fill="url(#bg)"/>
+  <g clip-path="url(#tile)" fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="2">
+    <path d="M-4 30 C 20 22, 40 40, 64 30 S 110 20, 132 34"/>
+    <path d="M-4 96 C 24 86, 44 104, 70 96 S 112 84, 132 98"/>
+    <path d="M-4 114 C 30 104, 60 122, 90 112 S 120 106, 132 112"/>
+  </g>
+  <ellipse cx="64" cy="109" rx="16" ry="4" fill="#000000" fill-opacity="0.35"/>
+  <path d="M64 16 C 42 16 26 32 26 53 C 26 78 64 108 64 108 C 64 108 102 78 102 53 C 102 32 86 16 64 16 Z"
+        fill="url(#pin)" stroke="#0d1218" stroke-width="3"/>
+  <circle cx="64" cy="53" r="25" fill="#0d1218"/>
+  <g stroke="#0d1218" stroke-width="2.5">
+    <circle cx="55" cy="46" r="8" fill="#f0c04a"/>
+    <circle cx="73" cy="46" r="8" fill="#7fd67f"/>
+    <circle cx="64" cy="62" r="8" fill="#c792ff"/>
+  </g>
+</svg>
