@@ -435,14 +435,28 @@ function ns.RosterChanged()
     ns.Refresh()
 end
 
+-- The roster's class as a token ("DRUID"). Some clients give only the
+-- class's shown name, or put it where the token should be: look it up.
+local tokenByName
+local function classToken(class, shown)
+    if class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class] then return class end
+    if not tokenByName then
+        tokenByName = {}
+        for _, names in ipairs({ LOCALIZED_CLASS_NAMES_MALE, LOCALIZED_CLASS_NAMES_FEMALE }) do
+            for token, text in pairs(names or {}) do tokenByName[text] = token end
+        end
+    end
+    return tokenByName[class or ""] or tokenByName[shown or ""] or class
+end
+
 -- Online members as name, level, class token, zone. The old roster calls
 -- when the client has them, else the Communities API the game's own guild
 -- window uses.
 local function eachOnline(fn)
     if GetGuildRosterInfo and GetNumGuildMembers then
         for i = 1, GetNumGuildMembers() or 0 do
-            local name, _, _, level, _, zone, _, _, online, _, class = GetGuildRosterInfo(i)
-            if online and name then fn(name, level, class, zone) end
+            local name, _, _, level, shown, zone, _, _, online, _, class = GetGuildRosterInfo(i)
+            if online and name then fn(name, level, classToken(class, shown), zone) end
         end
         return
     end
