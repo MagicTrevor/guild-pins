@@ -586,14 +586,15 @@ local function slash(msg)
             ns.Refresh()
         end
     elseif word == "nudge" then
-        -- Tuning: /gpins nudge <down> <one>, shares of the count's size, for
-        -- the font in use. Not saved; send the numbers that look right.
-        local down, one = (msg or ""):match("nudge%s+([%d%.%-]+)%s*([%d%.%-]*)")
+        -- Tuning: /gpins nudge right 0.05 down 0.1 one 0.04 (any of them, in
+        -- any order): shares of the count's size, for the font in use.
+        -- Negative moves left or up. Not saved; send the numbers that look right.
         local n = ns.API and ns.Look.Nudge.daylight or ns.Look.Nudge.plain
-        if tonumber(down) then n.down = tonumber(down) end
-        if tonumber(one) then n.one = tonumber(one) end
-        ns.Print(string.format("count nudge: down %.2f, one %.2f (%s font)", n.down, n.one,
-            ns.API and "Daylight UI" or "plain"))
+        for name, value in (msg or ""):gmatch("(%a+)%s+(%-?[%d%.]+)") do
+            if n[name] and tonumber(value) then n[name] = tonumber(value) end
+        end
+        ns.Print(string.format("count nudge: right %.2f, down %.2f, one %.2f (%s font)", n.right, n.down,
+            n.one, ns.API and "Daylight UI" or "plain"))
         ns.Refresh()
     elseif word == "options" or word == "config" then
         ns.OpenOptions()
