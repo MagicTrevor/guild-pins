@@ -63,6 +63,10 @@ The guild roster's zone list, which Guild Pins uses for guildmates without the a
 - It adds a data provider to the world map, the way other map pin addons do. The zone note and the minimap dots are frames of its own. It never hooks, moves or changes the game's frames or Daylight UI's frames.
 - No secure templates, no protected calls.
 
+## Credits
+
+Written by MagicTrevor with Claude (Anthropic), using Claude Code. Commits Claude worked on carry a `Co-Authored-By` line.
+
 ## Install for development
 
 Symlink the repository into the game's AddOns folder, then `/reload` in game after each change:
