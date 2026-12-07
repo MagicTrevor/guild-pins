@@ -48,13 +48,7 @@ local function getPin(i)
     if p then return p end
     p = CreateFrame("Frame", nil, Minimap)
     p:SetFrameLevel(Minimap:GetFrameLevel() + 5)
-    p.edge = p:CreateTexture(nil, "BACKGROUND")
-    p.edge:SetAllPoints()
-    Look.Round(p, p.edge)
-    p.dot = p:CreateTexture(nil, "ARTWORK")
-    p.dot:SetPoint("TOPLEFT", 2, -2)
-    p.dot:SetPoint("BOTTOMRIGHT", -2, 2)
-    Look.Round(p, p.dot)
+    p.look = Look.Dot(p)
     p:SetMouseMotionEnabled(true)
     p:SetMouseClickEnabled(true)
     p:SetScript("OnEnter", function(self) try(onEnter, self) end)
@@ -106,14 +100,15 @@ local function place(m)
     p.yards = yards
     p:ClearAllPoints()
     p:SetPoint("CENTER", Minimap, "CENTER", right * P.scale, up * P.scale)
-    -- The look only changes with the guildmate, their class or the size.
-    if p.size ~= s or p.class ~= m.class or p.dead ~= m.dead or not p.painted then
-        p.size, p.class, p.dead, p.painted = s, m.class, m.dead, true
+    -- The look only changes with the guildmate, their class, the size or the style.
+    local st = P.style
+    if p.size ~= s or p.class ~= m.class or p.dead ~= m.dead or p.styled ~= st.version then
+        p.size, p.class, p.dead, p.styled = s, m.class, m.dead, st.version
         p:SetSize(s, s)
-        p.edge:SetColorTexture(0, 0, 0, 0.85)
-        p.dot:SetColorTexture(ns.DotColor(m))
+        local r, g, b = ns.DotColor(m)
+        p.look:Paint(s, r, g, b, st, false)
     end
-    p:SetAlpha(ns.Freshness(m) * (onEdge and EDGE_ALPHA or 1))
+    p:SetAlpha(ns.Freshness(m) * st.alpha * (onEdge and EDGE_ALPHA or 1))
     p:Show()
     return true
 end
@@ -150,6 +145,7 @@ local function update()
     P.edgeSize = math.max(6, P.size - 2)
     P.limit = radius - (P.size / 2 + 1) / P.scale   -- keep the whole dot inside the map
     P.edges = ns.Get("minimapEdge")
+    P.style = ns.Style()
     P.n = 0
 
     local near = false

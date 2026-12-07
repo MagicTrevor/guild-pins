@@ -229,8 +229,10 @@ function ns.DotTooltip(owner, list, extra)
 end
 
 -- A dot's color: the class color of its guildmate, gray for the dead.
+-- Otherwise the accent color, when the player picked one color for all.
 function ns.DotColor(m)
     if m.dead then return DEAD_COLOR[1], DEAD_COLOR[2], DEAD_COLOR[3] end
+    if ns.Style().color == "accent" then return Look.Accent() end
     return Look.ClassColor(m.class)
 end
 
@@ -250,14 +252,7 @@ function Pin:OnLoad()
     self:UseFrameLevelType("PIN_FRAME_LEVEL_GROUP_MEMBER")
     self:SetScalingLimits(1, 1.0, 1.3)
 
-    self.edge = self:CreateTexture(nil, "BACKGROUND")
-    self.edge:SetAllPoints()
-    Look.Round(self, self.edge)
-
-    self.dot = self:CreateTexture(nil, "ARTWORK")
-    self.dot:SetPoint("TOPLEFT", 2, -2)
-    self.dot:SetPoint("BOTTOMRIGHT", -2, 2)
-    Look.Round(self, self.dot)
+    self.look = Look.Dot(self)
 
     self.count = Look.Text(self, "tiny", "CENTER")
     self.count:SetShadowOffset(0, 0)
@@ -270,7 +265,7 @@ end
 -- Dots fade once news gets old: full until 45 seconds, then down to 35%
 -- when they go away (90 seconds).
 local function freshness(m)
-    if m.sample then return 1 end
+    if m.sample or not ns.Style().fade then return 1 end
     return ns.Logic.Freshness(GetTime() - m.seen)
 end
 ns.Freshness = freshness
@@ -285,15 +280,10 @@ function Pin:Paint()
     -- A stack is as fresh as its freshest guildmate.
     local alpha = 0
     for _, m in ipairs(list) do alpha = math.max(alpha, freshness(m)) end
-    self:SetAlpha(self.hover and 1 or alpha)
-
-    if self.hover then
-        local r, g, b = Look.Accent()
-        self.edge:SetColorTexture(r, g, b, 1)
-    else
-        self.edge:SetColorTexture(0, 0, 0, 0.85)
-    end
-    self.dot:SetColorTexture(ns.DotColor(top))
+    local s = ns.Style()
+    self:SetAlpha(self.hover and 1 or alpha * s.alpha)
+    local r, g, b = ns.DotColor(top)
+    self.look:Paint(size, r, g, b, s, self.hover)
 
     local C = Look.Colors()
     if self.font ~= opt.font then   -- pins are pooled: set fonts only when the font changed

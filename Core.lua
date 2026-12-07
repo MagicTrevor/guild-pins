@@ -32,7 +32,41 @@ ns.DEFAULTS = {
     minimapEdge = true, -- guildmates just off the minimap show on its edge
     afk      = true,   -- stop sharing while AFK
     pvp      = false,  -- stop sharing while flagged for PvP
+    dotShape  = "round",  -- round, square or diamond
+    dotBorder = "dark",   -- dark, light or none
+    dotColor  = "class",  -- class (each guildmate's class color) or accent (one color)
+    dotAlpha  = 1,        -- 0.4 to 1
+    fade      = true,     -- fade dots whose news is getting old
 }
+
+------------------------------------------------------------------------
+-- The dots' style, read from the settings at most once a second (the
+-- minimap asks 20 times a second). "version" goes up when it changes.
+------------------------------------------------------------------------
+local style = { version = 0 }
+local styleRead = -math.huge
+local STYLE_KEYS = { shape = "dotShape", border = "dotBorder", color = "dotColor", alpha = "dotAlpha", fade = "fade" }
+
+function ns.Style(now)
+    if now or GetTime() - styleRead >= 1 then
+        styleRead = GetTime()
+        local changed = false
+        for field, key in pairs(STYLE_KEYS) do
+            local value = ns.Get(key)
+            if style[field] ~= value then
+                style[field] = value
+                changed = true
+            end
+        end
+        if changed then style.version = style.version + 1 end
+    end
+    return style
+end
+
+-- The look around the dots changed (Daylight UI's accent): paint them again.
+function ns.BumpStyle()
+    style.version = style.version + 1
+end
 
 local issecret = issecretvalue or function() return false end
 ns.issecret = issecret
@@ -491,6 +525,7 @@ end
 -- A setting changed (from either options page).
 ------------------------------------------------------------------------
 function ns.OnSettingChanged(key)
+    ns.Style(true)
     if key == "interval" then startTicker() end
     if key == "share" or key == "afk" or key == "pvp" then try(tick, true) end
     ns.Refresh()

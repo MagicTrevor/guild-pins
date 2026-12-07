@@ -47,6 +47,24 @@ local ROWS = {
       needs = "minimap" },
     { type = "slider", key = "minimapSize", label = "Minimap dot size", min = 6, max = 20, step = 1, unit = "px",
       needs = "minimap" },
+    { group = "Dot style" },
+    { type = "dropdown", key = "dotShape", label = "Shape",
+      desc = "The shape of each guildmate's dot, on the world map and the minimap.",
+      choices = { { "round", "Round" }, { "square", "Square" }, { "diamond", "Diamond" } },
+      needs = "show" },
+    { type = "dropdown", key = "dotBorder", label = "Edge",
+      desc = "A dark edge stands out on bright maps, a light one on dark maps.",
+      choices = { { "dark", "Dark" }, { "light", "Light" }, { "none", "None" } },
+      needs = "show" },
+    { type = "dropdown", key = "dotColor", label = "Color",
+      desc = "Each guildmate's class color, or one color for everyone (your accent color).",
+      choices = { { "class", "Class color" }, { "accent", "Accent color" } },
+      needs = "show" },
+    { type = "slider", key = "dotAlpha", label = "Opacity", min = 0.4, max = 1, step = 0.05, unit = "%",
+      needs = "show" },
+    { type = "toggle", key = "fade", label = "Fade old dots",
+      desc = "A dot fades once its news is more than 45 seconds old, until it goes away at 90 seconds.",
+      needs = "show" },
 }
 
 -- In the player's language (Locales.lua).
@@ -54,6 +72,7 @@ for _, row in ipairs(ROWS) do
     if row.group then row.group = L[row.group] end
     if row.label then row.label = L[row.label] end
     if row.desc then row.desc = L[row.desc] end
+    for _, choice in ipairs(row.choices or {}) do choice[2] = L[choice[2]] end
 end
 
 ------------------------------------------------------------------------
@@ -78,6 +97,10 @@ if API then
                 type = row.type, key = row.key, label = row.label, desc = row.desc,
                 min = row.min, max = row.max, step = row.step, unit = row.unit,
             }
+            if row.choices then
+                item.values = {}
+                for _, choice in ipairs(row.choices) do item.values[choice[1]] = choice[2] end
+            end
             if row.needs then
                 local needs = row.needs
                 item.disabled = function(get) return not get(needs) end
@@ -118,7 +141,10 @@ if API then
         for key in pairs(ns.DEFAULTS) do mirror(key) end
         db.lastMode = "plugin"
     end
-    me.On("StyleChanged", function() ns.Refresh() end)
+    me.On("StyleChanged", function()
+        ns.BumpStyle()   -- the accent color may have changed
+        ns.Refresh()
+    end)
     me.On("TestModeChanged", function() ns.Refresh() end)
 
     DaylightUI:RegisterModule(ADDON, {
@@ -162,7 +188,9 @@ function ns.OnDBReady()
             end
         elseif row.key then
             local key = row.key
-            local varType = row.type == "toggle" and Settings.VarType.Boolean or Settings.VarType.Number
+            local varType = Settings.VarType.Number
+            if row.type == "toggle" then varType = Settings.VarType.Boolean end
+            if row.type == "dropdown" then varType = Settings.VarType.String end
             local setting = Settings.RegisterAddOnSetting(category, "DaylightUI_GuildPins_" .. key, key, db,
                 varType, row.label, ns.DEFAULTS[key])
             setting:SetValueChangedCallback(function() try(ns.OnSettingChanged, key) end)
@@ -170,9 +198,17 @@ function ns.OnDBReady()
             local init
             if row.type == "toggle" then
                 init = Settings.CreateCheckbox(category, setting, row.desc)
+            elseif row.type == "dropdown" then
+                local choices = row.choices
+                init = Settings.CreateDropdown(category, setting, function()
+                    local container = Settings.CreateControlTextContainer()
+                    for _, choice in ipairs(choices) do container:Add(choice[1], choice[2]) end
+                    return container:GetData()
+                end, row.desc)
             else
                 local options = Settings.CreateSliderOptions(row.min, row.max, row.step)
                 options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
+                    if row.unit == "%" then return string.format("%d%%", math.floor(value * 100 + 0.5)) end
                     return string.format(row.unit and L["%d px"] or L["%d s"], value)
                 end)
                 init = Settings.CreateSlider(category, setting, options, row.desc)

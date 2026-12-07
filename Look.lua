@@ -112,6 +112,70 @@ function Look.Round(owner, tex)
     tex:SetTexelSnappingBias(0)
 end
 
+-- A guildmate's dot: a fill in an edge, round, square or diamond. Used by
+-- the world map and the minimap.
+local Dot = {}
+local DIAMOND = math.pi / 4
+
+function Look.Dot(owner)
+    local d = setmetatable({}, { __index = Dot })
+    d.edge = owner:CreateTexture(nil, "BACKGROUND")
+    d.edge:SetPoint("CENTER")
+    d.fill = owner:CreateTexture(nil, "ARTWORK")
+    d.fill:SetPoint("CENTER")
+    d.masks = {}
+    for _, tex in ipairs({ d.edge, d.fill }) do
+        local mask = owner:CreateMaskTexture()
+        mask:SetTexture(MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        mask:SetAllPoints(tex)
+        d.masks[tex] = mask
+        tex:SetSnapToPixelGrid(false)
+        tex:SetTexelSnappingBias(0)
+    end
+    return d
+end
+
+-- size: the dot's width, even. r, g, b: the fill. s: ns.Style().
+-- hover: the edge lights up in the accent color (and shows even with no edge).
+function Dot:Paint(size, r, g, b, s, hover)
+    if s.shape ~= self.shape then
+        self.shape = s.shape
+        local round = s.shape == "round"
+        for tex, mask in pairs(self.masks) do
+            if round and not self.masked then tex:AddMaskTexture(mask) end
+            if not round and self.masked then tex:RemoveMaskTexture(mask) end
+            tex:SetRotation(s.shape == "diamond" and DIAMOND or 0)
+        end
+        self.masked = round
+    end
+
+    -- A diamond is a turned square: smaller sides keep it as wide as a dot.
+    local outer = size
+    if s.shape == "diamond" then
+        outer = math.floor(size * 0.72 + 0.5)
+        outer = outer - outer % 2
+    end
+    local edge = 2
+    self.edge:SetSize(outer, outer)
+    if hover then
+        local ar, ag, ab = Look.Accent()
+        self.edge:SetColorTexture(ar, ag, ab, 1)
+        self.edge:Show()
+    elseif s.border == "none" then
+        self.edge:Hide()
+        edge = 0
+    else
+        if s.border == "light" then
+            self.edge:SetColorTexture(1, 1, 1, 0.9)
+        else
+            self.edge:SetColorTexture(0, 0, 0, 0.85)
+        end
+        self.edge:Show()
+    end
+    self.fill:SetSize(outer - 2 * edge, outer - 2 * edge)
+    self.fill:SetColorTexture(r, g, b, 1)
+end
+
 -- The count badge: a dark disc in an accent ring with a number in the middle.
 -- Used by the zone markers on continent maps and the banner on zone maps.
 local Badge = {}
