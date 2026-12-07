@@ -30,5 +30,5 @@ read_globals = {
     "MenuUtil", "Minimap", "MinimalSliderWithSteppersMixin", "RAID_CLASS_COLORS", "Settings",
     "STANDARD_TEXT_FONT", "UiMapPoint", "UNKNOWN", "UnitClass", "UnitInParty", "UnitInRaid",
     "UnitIsAFK", "UnitIsPVP", "UnitLevel", "UnitName", "WHISPER", "WorldMapFrame",
-    "Ambiguate", "issecretvalue", "strsplit",
+    "Ambiguate", "issecretvalue", "strsplit", "geterrorhandler",
 }

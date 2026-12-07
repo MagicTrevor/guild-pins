@@ -34,15 +34,27 @@ ns.DEFAULTS = {
 local issecret = issecretvalue or function() return false end
 ns.issecret = issecret
 
--- Errors: the first one always shows in chat, the rest only with the debug flag.
-local errorShown = false
-function ns.try(fn, ...)
-    local ok, err = pcall(fn, ...)
-    if not ok and (not errorShown or DaylightUI_GuildPinsDebug) then
-        errorShown = true
-        print("|cff66bff2Guild Pins|r: " .. tostring(err))
+-- Errors go to the game's error handler (BugSack, or the game's own error
+-- window), with their stack, so one broken piece can't stop the rest.
+-- Each distinct error is reported once per session: a fault in something
+-- that runs 20 times a second must not flood the handler. With the debug
+-- flag set, every error is reported.
+local reported = {}
+local function report(err)
+    local key = tostring(err)
+    if reported[key] and not DaylightUI_GuildPinsDebug then return end
+    reported[key] = true
+    local handler = geterrorhandler and geterrorhandler()
+    if handler then
+        handler(err)
+    else
+        print("|cff66bff2Guild Pins|r: " .. key)
     end
-    return ok, err
+end
+
+-- Calls fn(...). Returns true and fn's results, or false after an error.
+function ns.try(fn, ...)
+    return xpcall(fn, report, ...)
 end
 local try = ns.try
 

@@ -56,4 +56,4 @@ ln -s /var/mnt/Misc/repos/DaylightUI_GuildPins \
 
 Run `luacheck .` before a commit (config in `.luacheckrc`). A version tag (`v0.3.0`) builds a release zip through `.github/workflows/release.yml` and `.pkgmeta`, once the repository has a remote and the upload secrets.
 
-The first error always shows in chat. To see every error, run `/run DaylightUI_GuildPinsDebug = true` and `/reload`. [BugSack](https://www.curseforge.com/wow/addons/bugsack) shows full Lua errors.
+Errors go to the game's error handler with their stack, each one once per session. To report repeats too, run `/run DaylightUI_GuildPinsDebug = true`. [BugSack](https://www.curseforge.com/wow/addons/bugsack) shows full Lua errors.
