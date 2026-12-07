@@ -256,7 +256,6 @@ function Pin:OnLoad()
 
     self.count = Look.Text(self, "tiny", "CENTER")
     self.count:SetShadowOffset(0, 0)
-    self.count:SetPoint("CENTER")
 
     self.label = Look.Text(self, "tiny", "CENTER")
     self.label:SetPoint("BOTTOM", self, "TOP", 0, 2)
@@ -291,8 +290,8 @@ function Pin:Paint()
         Look.Refont(self.label)
     end
     if n > 1 then
-        self.count:SetFont(opt.font, math.max(8, math.floor(size * 0.55 + 0.5)), "OUTLINE")
-        self.count:SetText(n > 9 and "9+" or tostring(n))
+        local text = n > 9 and "9+" or tostring(n)
+        Look.CenterCount(self.count, self, math.max(8, math.floor(size * (#text > 1 and 0.48 or 0.6) + 0.5)), text)
         self.count:SetTextColor(C.VALUE[1], C.VALUE[2], C.VALUE[3])
         self.count:Show()
     else

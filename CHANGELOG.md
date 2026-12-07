@@ -5,7 +5,8 @@ Versions follow [semantic versioning](https://semver.org/). From 1.0 on, the mes
 ## 0.4.0 (not released)
 
 - Zone badges are smaller and a little see-through, so the zone names and levels under them stay readable.
-- The zone map note's corner is a setting (default bottom right), to keep clear of other addons' map text.
+- The zone map note's corner is a setting (default top left), to keep clear of the map's own buttons and other addons' map text.
+- Counts in badges and stacks use the game's number font without Daylight UI, so they sit in the middle; the plain note panel gets a faint edge.
 - A logo: the addon's icon in the AddOns list and in front of its chat lines.
 - Dot styles: round, square or diamond; dark, light or no edge; class colors or one accent color; opacity; fading on or off.
 - Overlapping dots become one stack with the count in it; click for a menu per guildmate.

@@ -94,7 +94,7 @@ Without Daylight UI: **Options > AddOns > Guild Pins**. With Daylight UI: its op
 | | Stop while flagged for PvP | Off |
 | World map | Show guildmates | On |
 | | Show everyone else by zone | On |
-| | Zone note corner | Bottom right |
+| | Zone note corner | Top left |
 | | Show names over dots | Off |
 | | Dot size | 14 px |
 | Minimap | Show on the minimap | On |

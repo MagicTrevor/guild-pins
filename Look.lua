@@ -37,6 +37,26 @@ function Look.Font()
     return API and API.Font() or STANDARD_TEXT_FONT
 end
 
+-- The font for counts in badges and stacks. The game's text font (Friz
+-- Quadrata) has old-style digits: its "1" looks like an "I" and sits low.
+-- The game's own number font (Arial Narrow) has plain, even digits.
+local NUMBER_FONT = "Fonts\\ARIALN.TTF"
+function Look.NumberFont()
+    return API and API.Font() or NUMBER_FONT
+end
+
+-- Puts a count in the middle of a frame. A font string's box keeps room
+-- below the baseline that digits never use, so centered digits sit a
+-- little high: they go down by a share of the size (measured in game: a
+-- tenth for Daylight UI's fonts, less for Arial Narrow).
+function Look.CenterCount(fs, frame, fontSize, text)
+    fs:SetFont(Look.NumberFont(), fontSize, "OUTLINE")
+    fs:ClearAllPoints()
+    local share = API and 0.1 or 0.06
+    fs:SetPoint("CENTER", frame, "CENTER", 0, -math.floor(fontSize * share + 0.5))
+    fs:SetText(text)
+end
+
 function Look.Accent()
     if API then return API.Accent() end
     return PLAIN_ACCENT[1], PLAIN_ACCENT[2], PLAIN_ACCENT[3]
@@ -90,8 +110,26 @@ function Look.Plate(frame)
         frame.bar:SetPoint("BOTTOMLEFT")
         frame.bar:SetWidth(2)
     end
-    frame.plate:SetColorTexture(0.05, 0.05, 0.06, 0.82)
+    frame.plate:SetColorTexture(0.05, 0.05, 0.06, 0.85)
     frame.bar:SetColorTexture(Look.Accent())
+    -- A faint 1 px line round it, so the plate holds its shape on dark maps.
+    if not frame.lines then
+        frame.lines = {}
+        for i, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+            local line = frame:CreateTexture(nil, "BORDER")
+            if side == "TOP" or side == "BOTTOM" then
+                line:SetPoint(side .. "LEFT")
+                line:SetPoint(side .. "RIGHT")
+                line:SetHeight(1)
+            else
+                line:SetPoint("TOP" .. side)
+                line:SetPoint("BOTTOM" .. side)
+                line:SetWidth(1)
+            end
+            frame.lines[i] = line
+        end
+    end
+    for _, line in ipairs(frame.lines) do line:SetColorTexture(1, 1, 1, 0.1) end
 end
 
 ------------------------------------------------------------------------
@@ -219,12 +257,7 @@ function Badge:Paint(n, size, hover)
 
     -- At most two characters, so the number always fits inside the ring.
     local text = n > 9 and "9+" or tostring(n)
-    local fontSize = math.floor(size * (#text > 1 and 0.42 or 0.5) + 0.5)
-    self.count:SetFont(Look.Font(), fontSize, "OUTLINE")
-    -- A font string's box holds room below the baseline that digits never
-    -- use, so centered digits sit high. Nudge them down by a tenth of the size.
-    self.count:ClearAllPoints()
-    self.count:SetPoint("CENTER", self, "CENTER", 0, -math.floor(fontSize * 0.1 + 0.5))
-    self.count:SetText(text)
+    local fontSize = math.floor(size * (#text > 1 and 0.42 or 0.55) + 0.5)
+    Look.CenterCount(self.count, self, fontSize, text)
     self.count:SetTextColor(C.VALUE[1], C.VALUE[2], C.VALUE[3])
 end
