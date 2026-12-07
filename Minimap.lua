@@ -32,7 +32,9 @@ local function spotOn(m, mapID)
         local ok, _, pos = pcall(C_Map.GetMapPosFromWorldPos, m.cont, m.world, mapID)
         if ok and pos then x, y = pos:GetXY() end
     end
-    m.mm = { mapID = mapID, stamp = m.stamp, x = x, y = y }
+    c = c or {}
+    c.mapID, c.stamp, c.x, c.y = mapID, m.stamp, x, y
+    m.mm = c
     return x, y
 end
 

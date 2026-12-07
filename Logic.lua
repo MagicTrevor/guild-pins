@@ -31,16 +31,22 @@ end
 function Logic.FormatLeave() return "L" .. Logic.PROTO end
 function Logic.FormatHello() return "Q" .. Logic.PROTO end
 
+-- Returns the kind ("P", "L" or "Q") and, for "P", a table:
+-- { mapID, x, y, class, level, version, dead }: "out" when given (filled
+-- in, so messages make no new tables), else a new one. Returns nil for
+-- anything unknown or malformed.
+local fields = {}
 local function split(text)
-    local parts = {}
-    for part in (text .. ";"):gmatch("([^;]*);") do parts[#parts + 1] = part end
-    return parts
+    local n = 0
+    for part in (text .. ";"):gmatch("([^;]*);") do
+        n = n + 1
+        fields[n] = part
+    end
+    for i = n + 1, #fields do fields[i] = nil end
+    return fields
 end
 
--- Returns the kind ("P", "L" or "Q") and, for "P", a table:
--- { mapID, x, y, class, level, version, dead }. Returns nil for anything
--- unknown or malformed.
-function Logic.Parse(text)
+function Logic.Parse(text, out)
     if type(text) ~= "string" or #text < 2 or #text > 255 then return end
     local kind = text:sub(1, 1)
     if kind == "L" or kind == "Q" then
@@ -65,10 +71,10 @@ function Logic.Parse(text)
     if version and (version == "" or #version > 12 or not version:match("^[%w%.%-]+$")) then version = nil end
     local flags = f[8] or ""
 
-    return "P", {
-        mapID = mapID, x = x, y = y, class = class, level = level,
-        version = version, dead = flags:find("d", 1, true) ~= nil,
-    }
+    out = out or {}
+    out.mapID, out.x, out.y, out.class, out.level = mapID, x, y, class, level
+    out.version, out.dead = version, flags:find("d", 1, true) ~= nil
+    return "P", out
 end
 
 ------------------------------------------------------------------------

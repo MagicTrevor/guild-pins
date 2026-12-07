@@ -14,6 +14,7 @@ local TOOLTIP_MAX   = 20
 
 local Provider   -- the world map data provider, once the map is loaded
 local banner     -- the zone map banner, made on first use
+local placeBanner
 
 ------------------------------------------------------------------------
 -- Redraw, at most twice a second, and only while the map is open. With
@@ -445,6 +446,56 @@ local function makeBanner()
     return f
 end
 
+-- A frame's box in screen pixels, or nil before it has one.
+local function box(f)
+    local l, b, w, h = f:GetRect()
+    if not l then return end
+    local s = f:GetEffectiveScale()
+    return l * s, b * s, (l + w) * s, (b + h) * s
+end
+
+-- The game's own buttons and panels on the map (the quest log toggle, the
+-- coordinates, the floor menu, the tracking buttons), as the map lists them.
+-- Read only: nothing of theirs is touched.
+local function mapButtons()
+    return WorldMapFrame.overlayFrames or {}
+end
+
+-- Puts the banner in the corner the player picked, then slides it along
+-- the map's edge (up from a bottom corner, down from a top one) past any of
+-- the game's own buttons that it would cover there.
+local INSET = 10
+placeBanner = function()
+    local corner = ns.Get("notePos")
+    local container = WorldMapFrame:GetCanvasContainer()
+    local x = corner:find("LEFT") and INSET or -INSET
+    local fromBottom = corner:find("BOTTOM") ~= nil
+    local y = INSET
+    local scale = banner:GetEffectiveScale()
+    local _, cb, _, ct = box(container)
+    local tall = cb and (ct - cb) / 3 or math.huge   -- bigger frames are panels, not buttons
+    for _ = 1, 6 do
+        banner:ClearAllPoints()
+        banner:SetPoint(corner, container, corner, x, fromBottom and y or -y)
+        local l, b, r, t = box(banner)
+        if not l then return end
+        local blocker
+        for _, f in ipairs(mapButtons()) do
+            if f ~= banner and f:IsVisible() then
+                local fl, fb, fr, ft = box(f)
+                if fl and ft - fb < tall and fl < r and fr > l and fb < t and ft > b then
+                    blocker = { fb, ft }
+                    break
+                end
+            end
+        end
+        if not blocker then return end
+        -- Past the button, with a small gap.
+        local shift = fromBottom and (blocker[2] - b) or (t - blocker[1])
+        y = y + shift / scale + 4
+    end
+end
+
 -- Shows the banner for a group, or hides it (nil or empty). A redraw while
 -- the mouse is on it keeps the hover look and refreshes the tooltip.
 local function showBanner(group)
@@ -457,19 +508,10 @@ local function showBanner(group)
         return
     end
     banner = banner or makeBanner()
-    -- In the corner the player picked, clear of the map's own text there.
-    local corner = ns.Get("notePos")
-    if banner.corner ~= corner then
-        banner.corner = corner
-        local container = WorldMapFrame:GetCanvasContainer()
-        local x = corner:find("LEFT") and 10 or -10
-        local y = corner:find("BOTTOM") and 10 or -10
-        banner:ClearAllPoints()
-        banner:SetPoint(corner, container, corner, x, y)
-    end
     banner.group = group
     banner.width = nil       -- the font or look may have changed
     banner:Paint()
+    placeBanner()
     banner:Show()
     if banner.hover then zoneTooltip(banner, group) end
 end
@@ -560,6 +602,20 @@ local function groupHere(groups, info)
     end
 end
 
+-- Spots for one redraw, kept between redraws so a redraw makes few tables.
+local pool = { dots = {}, badges = {} }
+local function spot(list, i)
+    local p = list[i]
+    if not p then
+        p = {}
+        list[i] = p
+    end
+    return p
+end
+local function trim(list, n)
+    for i = n + 1, #list do list[i] = nil end
+end
+
 local function refreshAll(self)
     self:RemoveAllData()
     local map = self:GetMap()
@@ -573,10 +629,14 @@ local function refreshAll(self)
     local canvas = map:GetCanvas()
     local zoom = map:GetCanvasScale() or 1
     local wide, high = canvas:GetWidth() * zoom, canvas:GetHeight() * zoom
-    local points = {}
+    local points, n = pool.dots, 0
     local function add(m)
         local x, y = project(m, mapID)
-        if x then points[#points + 1] = { sx = x * wide, sy = y * high, x = x, y = y, m = m } end
+        if x then
+            n = n + 1
+            local p = spot(points, n)
+            p.sx, p.sy, p.x, p.y, p.m = x * wide, y * high, x, y, m
+        end
     end
     for _, m in pairs(ns.members) do
         if not ns.InMyGroup(m.name) then add(m) end
@@ -584,6 +644,7 @@ local function refreshAll(self)
     if ns.TestShown() then
         for _, m in ipairs(ns.SampleDots()) do add(m) end
     end
+    trim(points, n)
     -- Highest level first, so each stack is drawn in its top guildmate's color.
     table.sort(points, function(a, b) return ns.ByLevel(a.m, b.m) end)
     for _, stack in ipairs(ns.Logic.Stack(points, opt.size * 1.15)) do
@@ -602,11 +663,16 @@ local function refreshAll(self)
         showBanner(nil)
         -- Badges of small zones side by side would overlap: those merge into
         -- one badge, on the busiest zone's spot, that counts them all.
-        local badges = {}
+        local badges, count = pool.badges, 0
         for zoneID, g in pairs(groups) do
             local x, y = zoneSpot(zoneID, mapID)
-            if x then badges[#badges + 1] = { sx = x * wide, sy = y * high, x = x, y = y, g = g } end
+            if x then
+                count = count + 1
+                local p = spot(badges, count)
+                p.sx, p.sy, p.x, p.y, p.g = x * wide, y * high, x, y, g
+            end
         end
+        trim(badges, count)
         table.sort(badges, function(a, b)
             if #a.g.list ~= #b.g.list then return #a.g.list > #b.g.list end
             return a.g.mapID < b.g.mapID

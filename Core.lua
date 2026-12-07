@@ -263,13 +263,15 @@ end
 ------------------------------------------------------------------------
 -- Hearing guildmates.
 ------------------------------------------------------------------------
+local parsed = {}   -- reused for every message: nothing is kept from it
+
 local function onMessage(prefix, text, channel, sender)
     if prefix ~= ns.PREFIX or channel ~= "GUILD" then return end
     if issecret(text) or issecret(sender) or not text or not sender then return end
     if isMe(sender) then return end
 
     local key = ns.Key(sender)
-    local kind, p = Logic.Parse(text)
+    local kind, p = Logic.Parse(text, parsed)
     if kind == "Q" then
         onHello()
         return
@@ -327,7 +329,7 @@ end
 -- The guild roster gives each online member's zone name, but no position.
 ------------------------------------------------------------------------
 local ROOT_GUESSES = { 947, 1414, 1415 }   -- Azeroth, Kalimdor, Eastern Kingdoms
-local zoneIndex                            -- place name -> { mapID, sub }, once final
+local zoneIndex                            -- place name -> zone map ID (negative: a place under it), once final
 local partialIndex = {}                    -- the best index so far, until then
 local indexTried = -math.huge              -- GetTime() of the last build
 local indexTries = 0
@@ -356,9 +358,11 @@ local function zoneOf(mapID)
 end
 
 -- Maps each place name (as the roster spells it, in the game's language) to
--- its zone's map: zones themselves, and dungeons and towns (Micro maps)
--- under a zone, which keep their own name as "sub". A name found on two
--- continents goes to the one I am on.
+-- its zone's map: zones themselves (the map ID), and dungeons and towns
+-- (Micro maps) under a zone (minus the zone's map ID: the roster rows keep
+-- the place's own name as "sub"). Plain numbers, not a table each: there
+-- are a thousand or so names. A name found on two continents goes to the
+-- one I am on.
 local function buildZoneIndex()
     local index, complete = {}, true
     local starts = {}
@@ -384,10 +388,10 @@ local function buildZoneIndex()
                         local name = info.name
                         if name and not index[name] then
                             if pass == 1 and info.mapType == T.Zone then
-                                index[name] = { mapID = info.mapID }
+                                index[name] = info.mapID
                             elseif pass == 2 and (info.mapType == T.Dungeon or info.mapType == T.Micro) then
                                 local zone = zoneOf(info.parentMapID)
-                                if zone then index[name] = { mapID = zone, sub = name } end
+                                if zone then index[name] = -zone end
                             end
                         end
                     end
@@ -464,17 +468,19 @@ local function readRoster()
         if not zone or zone == "" or issecret(name) or issecret(zone) then return end
         local short = Ambiguate(name, "none")
         if isMe(name) or members[ns.Key(name)] or ns.InMyGroup(short) then return end
-        local z = index[zone]
+        local z = index[zone]   -- the zone's map; negative for a place under it
         if not z then
             unmatched[#unmatched + 1] = { name = short, level = level, class = class, sub = zone }
             return
         end
-        local g = groups[z.mapID]
+        local mapID, sub = z, nil
+        if z < 0 then mapID, sub = -z, zone end
+        local g = groups[mapID]
         if not g then
-            g = { mapID = z.mapID, list = {} }
-            groups[z.mapID] = g
+            g = { mapID = mapID, list = {} }
+            groups[mapID] = g
         end
-        g.list[#g.list + 1] = { name = short, level = level, class = class, sub = z.sub }
+        g.list[#g.list + 1] = { name = short, level = level, class = class, sub = sub }
     end)
     -- Sorted once here, for the tooltips: highest level first, then by name.
     for _, g in pairs(groups) do table.sort(g.list, ns.ByLevel) end
@@ -579,6 +585,16 @@ local function slash(msg)
             ns.Print(ns.testMode and L["sample pins on."] or L["sample pins off."])
             ns.Refresh()
         end
+    elseif word == "nudge" then
+        -- Tuning: /gpins nudge <down> <one>, shares of the count's size, for
+        -- the font in use. Not saved; send the numbers that look right.
+        local down, one = (msg or ""):match("nudge%s+([%d%.%-]+)%s*([%d%.%-]*)")
+        local n = ns.API and ns.Look.Nudge.daylight or ns.Look.Nudge.plain
+        if tonumber(down) then n.down = tonumber(down) end
+        if tonumber(one) then n.one = tonumber(one) end
+        ns.Print(string.format("count nudge: down %.2f, one %.2f (%s font)", n.down, n.one,
+            ns.API and "Daylight UI" or "plain"))
+        ns.Refresh()
     elseif word == "options" or word == "config" then
         ns.OpenOptions()
     elseif word == "" or word == "list" then

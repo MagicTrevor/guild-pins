@@ -45,15 +45,24 @@ function Look.NumberFont()
     return API and API.Font() or NUMBER_FONT
 end
 
--- Puts a count in the middle of a frame. A font string's box keeps room
--- below the baseline that digits never use, so centered digits sit a
--- little high: they go down by a share of the size (measured in game: a
--- tenth for Daylight UI's fonts, less for Arial Narrow).
+-- Puts a count in the middle of a frame. A font string's box is not the
+-- digits' ink: there is room below the baseline that digits never use, and
+-- a "1" is drawn left of its box's middle. So the text moves by a share of
+-- its size: "down" for every count, "one" to the right for a lone 1.
+-- The game can't measure ink, so the shares were tuned by eye in game, with
+-- /gpins nudge (Core.lua) on the sample badges.
+Look.Nudge = {
+    daylight = { down = 0.10, one = 0.00 },   -- Daylight UI's fonts
+    plain    = { down = 0.03, one = 0.04 },   -- Arial Narrow
+}
+
 function Look.CenterCount(fs, frame, fontSize, text)
     fs:SetFont(Look.NumberFont(), fontSize, "OUTLINE")
+    local n = API and Look.Nudge.daylight or Look.Nudge.plain
+    local dx = text == "1" and math.floor(fontSize * n.one + 0.5) or 0
+    local dy = -math.floor(fontSize * n.down + 0.5)
     fs:ClearAllPoints()
-    local share = API and 0.1 or 0.06
-    fs:SetPoint("CENTER", frame, "CENTER", 0, -math.floor(fontSize * share + 0.5))
+    fs:SetPoint("CENTER", frame, "CENTER", dx, dy)
     fs:SetText(text)
 end
 
