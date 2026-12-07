@@ -45,6 +45,18 @@ When a guildmate runs a newer version of Guild Pins, one line in chat says so.
 
 The game's Settings window has a Defaults button for the page; Daylight UI's options have a reset arrow on each row.
 
+## What your guild sees
+
+While you share (Settings: "Share my location"), every guildmate who runs Guild Pins gets, every few seconds while you move and every 30 seconds while you stand still:
+
+- your map and your position on it, to about a yard,
+- your class, level, and whether you are dead,
+- your Guild Pins version.
+
+Nothing else: no chat, no target, no gear, no group. Nothing goes outside your guild, and nothing is sent from dungeons, raids, or (by default) while you are AFK. Turning sharing off, entering an instance or logging out takes your dot off their maps at once. Guildmates without Guild Pins see nothing from it.
+
+The guild roster's zone list, which Guild Pins uses for guildmates without the addon, is the game's own: every guild member can already see it in the guild window.
+
 ## How it stays safe
 
 - With Daylight UI it uses only `DaylightUI.API`. Otherwise it uses only the game's documented API.

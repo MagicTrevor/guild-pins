@@ -2,7 +2,7 @@
 ## Title: Guild Pins
 ## Notes: Shows where your guildmates are on the world map and the minimap. Works on its own, or as a Daylight UI plugin when Daylight UI is installed.
 ## Author: MagicTrevor
-## Version: 0.3.0
+## Version: 0.4.0
 ## OptionalDeps: DaylightUI
 ## SavedVariables: DaylightUI_GuildPinsDB
 ## Group: DaylightUI_GuildPins
