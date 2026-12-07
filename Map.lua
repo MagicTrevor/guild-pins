@@ -78,6 +78,12 @@ end
 -- The tooltip for a zone's group, shared by the markers and the banner.
 -- The lists come sorted (ns.ByLevel).
 ------------------------------------------------------------------------
+-- A name in its class color, as a color code in the text itself: a line's
+-- color can be changed afterwards by tooltip skins, the code can't.
+local function classed(name, r, g, b)
+    return string.format("|cff%02x%02x%02x%s|r", r * 255 + 0.5, g * 255 + 0.5, b * 255 + 0.5, name)
+end
+
 local function zoneTooltip(owner, g)
     local C = Look.Colors()
 
@@ -99,7 +105,7 @@ local function zoneTooltip(owner, g)
         -- A dungeon goes on the right, dimmed, before the level.
         local right = p.level and tostring(p.level) or ""
         if p.sub then right = Look.Hex(C.OFF) .. p.sub .. "|r  " .. right end
-        GameTooltip:AddDoubleLine(p.name, right, r, gg, b, C.LABEL[1], C.LABEL[2], C.LABEL[3])
+        GameTooltip:AddDoubleLine(classed(p.name, r, gg, b), right, r, gg, b, C.LABEL[1], C.LABEL[2], C.LABEL[3])
     end
     if g.sample then
         GameTooltip:AddLine(L["Sample"], C.OFF[1], C.OFF[2], C.OFF[3])
@@ -205,7 +211,7 @@ function ns.DotTooltip(owner, list, extra)
     if #list == 1 then
         local m = list[1]
         local r, g, b = Look.ClassColor(m.class)
-        GameTooltip:AddDoubleLine(m.name, m.level and tostring(m.level) or "",
+        GameTooltip:AddDoubleLine(classed(m.name, r, g, b), m.level and tostring(m.level) or "",
             r, g, b, C.LABEL[1], C.LABEL[2], C.LABEL[3])
         local info = C_Map.GetMapInfo(m.mapID)
         local where = info and info.name or UNKNOWN
@@ -221,7 +227,7 @@ function ns.DotTooltip(owner, list, extra)
             local r, g, b = Look.ClassColor(m.class)
             local right = (m.level and tostring(m.level) or "")
             if m.dead then right = Look.Hex(C.BAD) .. (DEAD or L["Dead"]) .. "|r  " .. right end
-            GameTooltip:AddDoubleLine(m.name, right, r, g, b, C.LABEL[1], C.LABEL[2], C.LABEL[3])
+            GameTooltip:AddDoubleLine(classed(m.name, r, g, b), right, r, g, b, C.LABEL[1], C.LABEL[2], C.LABEL[3])
         end
         if #real(list) > 0 then
             GameTooltip:AddLine(L["Click: menu."], C.OFF[1], C.OFF[2], C.OFF[3])
