@@ -1,81 +1,206 @@
 # Guild Pins
 
-A small addon for WoW: Forever that shows where your guildmates are on the world map and the minimap. It works on its own, and it becomes a [Daylight UI](https://www.curseforge.com/wow/addons/daylightui) plugin when Daylight UI is installed.
+**See where your guildmates are, right on the world map and the minimap.**
 
-## What it shows
+[![WoW: Forever](https://img.shields.io/badge/WoW%3A%20Forever-Interface%2016001-c69b3a)](#compatibility)
+[![Daylight UI plugin](https://img.shields.io/badge/Daylight%20UI-plugin-66bff2)](#with-daylight-ui)
+[![License: MIT](https://img.shields.io/github/license/MagicTrevor/guild-pins)](LICENSE)
 
-The game gives no positions for guildmates outside your group, so Guild Pins shows two kinds of guildmate:
+Guild Pins puts a dot on your maps for every guildmate who runs it, at their exact spot, and a count on each zone for everyone else online. No setup, no group needed: install it, and the guildmates who have it show up. It runs on its own, and turns into a [Daylight UI](https://www.curseforge.com/wow/addons/daylightui) plugin when Daylight UI is installed.
 
-- **Guildmates who run Guild Pins** show as a round dot in their class color, at their exact spot, on zone, continent and world maps and on the minimap. Each player sends their own map position to the guild's hidden addon channel. A dot fades once its news is more than 45 seconds old, and turns gray while its guildmate is dead.
-  - Dots that would overlap (a crowd in a city) become one stack with the count in it; zoom in to split it.
-  - On the minimap, guildmates just off its edge (up to 1500 yards) show as a fainter dot on the edge, in their direction.
-  - Click a dot to whisper. Right-click for a menu: whisper, invite, or set a map pin on their spot.
-- **Everyone else online** shows by zone, from the guild roster (which gives zone names but no position):
-  - On continent and world maps, a small count badge sits on each zone. Busy zones get a slightly bigger badge. Badges of small zones that would overlap merge into one.
-  - On a zone's own map, a small note in the bottom-left corner says how many guildmates are in that zone.
-  - Hover a badge or the note for names, levels and dungeons. Click a badge to open that zone's map.
-  - Guildmates in places with no map spot are listed under "Also online" in those tooltips.
+<!-- Screenshots: add images to docs/screenshots/ and list them here, e.g.
+![World map with guildmates](docs/screenshots/worldmap.png)
+-->
 
-Group members are left out: the game already draws them.
+## Contents
 
-Nothing is sent from dungeons or raids, and by default nothing while you are AFK (you can also stop sharing while flagged for PvP). When sharing stops, or you log out, your dot leaves the other maps. After you log in, Guild Pins asks the guild where everyone is, so guildmates standing still show within a few seconds. A position goes out at most every few seconds while you move, and once every 30 seconds while you stand still. Dots go away after 90 seconds without news.
+- [Features](#features)
+- [Installation](#installation)
+- [Getting started](#getting-started)
+- [Commands](#commands)
+- [Settings](#settings)
+- [With Daylight UI](#with-daylight-ui)
+- [Privacy: what your guild sees](#privacy-what-your-guild-sees)
+- [FAQ](#faq)
+- [Compatibility](#compatibility)
+- [Reporting bugs](#reporting-bugs)
+- [Contributing](#contributing)
+- [Credits](#credits)
+- [License](#license)
 
-## With Daylight UI
+## Features
 
-- Fonts, colors, the accent and the note's panel follow your Daylight UI look.
-- Settings: Daylight UI's options window, Plugins > Guild. They are saved in your Daylight UI profile.
-- `/dui guildpins` lists the guildmates on the map.
-- `/dui test` with "Guild Pins samples" ticked draws sample dots next to you and a sample zone badge on your zone.
-- General > Plugins can turn Guild Pins off for a character.
+**Exact spots for guildmates who run Guild Pins**
 
-## On its own
+- A dot in their class color on zone, continent and world maps, and on the minimap.
+- Live: positions follow as they move, every few seconds.
+- Crowds in a city become one stack with the count in it; zoom in to split it.
+- On the minimap, guildmates just off the edge (up to 1500 yards) show as a fainter dot on the rim, pointing their way.
+- Old news fades; dead or ghost guildmates turn gray.
+- Click a dot to whisper. Right-click to whisper, invite, or set a map pin on their spot.
 
-- Settings: Options > AddOns > Guild Pins. They are saved in `DaylightUI_GuildPinsDB`.
-- `/guildpins` (or `/gpins`) lists the guildmates on the map. `/guildpins test` turns the sample pins on and off. `/guildpins options` opens the settings.
+**Everyone else online, by zone**
 
-The `/guildpins` command works in both modes. Your settings follow you when you switch between the two: as a plugin, Guild Pins keeps a copy in `DaylightUI_GuildPinsDB`, and the first start as a plugin after running on its own brings that file's settings in.
+The game gives no positions for guildmates outside your group, but the guild roster knows their zone. Guild Pins uses it:
 
-When a guildmate runs a newer version of Guild Pins, one line in chat says so.
+- On continent and world maps: a count badge on each zone, slightly bigger for busy zones. Click it to open that zone.
+- On a zone's own map: a small note in the corner, "3 guildmates in this zone".
+- Hover either for names, levels and dungeons.
+
+**Made to fit in**
+
+- Dot styles: round, square or diamond; dark, light or no edge; class colors or one color; opacity.
+- Follows your Daylight UI fonts, colors and accent when Daylight UI is installed, and looks at home without it.
+- Leaves your group alone: the game already shows them.
+- Light: the minimap only updates quickly while a guildmate is near, and the world map only redraws while it is open.
+
+## Installation
+
+1. Download the latest release zip from the [Releases page](https://github.com/MagicTrevor/guild-pins/releases).
+2. Unzip it into your AddOns folder, for example:
+   `World of Warcraft\_forever_\Interface\AddOns\`
+3. Check that the folder is named exactly **`DaylightUI_GuildPins`**, with the `.toc` file directly inside it.
+4. Restart the game, or `/reload` if it is already running, and make sure Guild Pins is ticked in the AddOns list.
+
+> Downloading the repository with **Code > Download ZIP** gives a folder named `guild-pins-main`. Rename it to `DaylightUI_GuildPins`, or the game won't load it.
+
+## Getting started
+
+1. Log in. A one-time line in chat says that your position is shared with your guild, and how to turn that off.
+2. Open the world map. Guildmates who run Guild Pins appear within a few seconds; everyone else shows by zone.
+3. Want to see it before your guildmates install it? Type `/gpins test` (or `/dui test` with Daylight UI) for sample dots next to you and a sample zone badge.
+
+Guild Pins only shows exact spots for guildmates who run it too, so tell your guild about it.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/gpins` or `/guildpins` | Lists the guildmates sharing their location, and how many more show by zone. |
+| `/gpins test` | Turns the sample dots on and off (without Daylight UI). |
+| `/gpins options` | Opens the settings. |
+| `/dui guildpins` | The list, from Daylight UI's command. |
+| `/dui test` | Daylight UI's test mode; tick "Guild Pins samples". |
 
 ## Settings
 
-- Sharing: share my location, update interval, stop while AFK, stop while flagged for PvP.
-- World map: show guildmates, show everyone else by zone, show names, dot size.
-- Minimap: show on the minimap, show who is nearby (dots on the edge), minimap dot size.
+Without Daylight UI: **Options > AddOns > Guild Pins**. With Daylight UI: its options window, **Plugins > Guild**.
 
-The game's Settings window has a Defaults button for the page; Daylight UI's options have a reset arrow on each row.
+| Group | Setting | Default |
+|---|---|---|
+| Sharing | Share my location | On |
+| | Update every (seconds between position checks) | 5 s |
+| | Stop while AFK | On |
+| | Stop while flagged for PvP | Off |
+| World map | Show guildmates | On |
+| | Show everyone else by zone | On |
+| | Show names over dots | Off |
+| | Dot size | 14 px |
+| Minimap | Show on the minimap | On |
+| | Show who is nearby (dots on the edge) | On |
+| | Minimap dot size | 10 px |
+| Dot style | Shape: round, square or diamond | Round |
+| | Edge: dark, light or none | Dark |
+| | Color: class color or accent color | Class color |
+| | Opacity | 100% |
+| | Fade old dots | On |
 
-## What your guild sees
+The game's Settings window has a **Defaults** button for the page; Daylight UI has a reset arrow on each row. Your settings follow you if you add or remove Daylight UI later.
 
-While you share (Settings: "Share my location"), every guildmate who runs Guild Pins gets, every few seconds while you move and every 30 seconds while you stand still:
+## With Daylight UI
 
-- your map and your position on it, to about a yard,
-- your class, level, and whether you are dead,
+When [Daylight UI](https://www.curseforge.com/wow/addons/daylightui) (1.3 or newer) is installed, Guild Pins plugs into it:
+
+- Fonts, colors, the accent and panels follow your Daylight UI look.
+- Settings live in Daylight UI's options window and your Daylight UI profile.
+- Test mode, `/dui guildpins`, and the plugin switch in **General > Plugins** all work.
+
+Guild Pins uses only Daylight UI's public API. It isn't made by Daylight UI's author.
+
+## Privacy: what your guild sees
+
+While "Share my location" is on, guildmates who run Guild Pins receive, every few seconds while you move and every 30 seconds while you stand still:
+
+- your map and your position on it, to about a yard;
+- your class, level, and whether you are dead;
 - your Guild Pins version.
 
-Nothing else: no chat, no target, no gear, no group. Nothing goes outside your guild, and nothing is sent from dungeons, raids, or (by default) while you are AFK. Turning sharing off, entering an instance or logging out takes your dot off their maps at once. Guildmates without Guild Pins see nothing from it.
+That's all: no chat, no target, no gear, no group. It goes only to your guild, over the game's hidden addon channel. Nothing is sent from dungeons, raids, or (by default) while you are AFK. Turning sharing off, entering an instance or logging out takes your dot off their maps at once.
 
-The guild roster's zone list, which Guild Pins uses for guildmates without the addon, is the game's own: every guild member can already see it in the guild window.
+The zone counts for guildmates without Guild Pins come from the guild roster, which every guild member can already see in the guild window.
 
-## How it stays safe
+## FAQ
 
-- With Daylight UI it uses only `DaylightUI.API`. Otherwise it uses only the game's documented API.
-- It adds a data provider to the world map, the way other map pin addons do. The zone note and the minimap dots are frames of its own. It never hooks, moves or changes the game's frames or Daylight UI's frames.
-- No secure templates, no protected calls.
+**Why don't I see some guildmates as dots?**
+Exact spots only come from guildmates who run Guild Pins. Everyone else online shows in the zone counts. Group members are left to the game's own icons.
+
+**Can I see my guildmates without sharing my own location?**
+Yes. Turn off "Share my location"; you still see everyone who shares.
+
+**Does it work in dungeons, raids and battlegrounds?**
+No. The game doesn't give map positions there, and Guild Pins sends nothing from inside an instance.
+
+**A dot is faded. Why?**
+Its news is more than 45 seconds old (the guildmate may be on a loading screen or a flight). It goes away at 90 seconds. Turn off "Fade old dots" to keep them solid.
+
+**Will it slow my game down?**
+It is built to stay out of the way: messages are tiny and rare, the world map redraws only while open, and the minimap only updates quickly while someone is near.
+
+**Is it safe? Can it cause "addon action blocked" errors?**
+It uses no secure templates and no protected calls, and never hooks or changes the game's frames. Its map pins work the way the game's own pins do.
+
+## Compatibility
+
+- **Game:** World of Warcraft: Forever (Interface 16001).
+- **Daylight UI:** optional; 1.3 or newer for the plugin.
+- **Other addons:** map pins sit alongside other map addons; the minimap dots work with round and square minimaps, rotating or not.
+- **Languages:** every text can be translated (see [Translating](#translating)); zone matching works in any game language.
+
+## Reporting bugs
+
+Open an [issue](https://github.com/MagicTrevor/guild-pins/issues) with:
+
+- what you did and what you expected;
+- the full error from [BugSack](https://www.curseforge.com/wow/addons/bugsack), if there was one;
+- whether Daylight UI is installed.
+
+Guild Pins reports each error once per session. To report repeats too, run `/run DaylightUI_GuildPinsDebug = true`.
+
+## Contributing
+
+Pull requests are welcome. For development, link the repository into your AddOns folder under the addon's name and `/reload` after each change:
+
+```sh
+ln -s /path/to/guild-pins "/path/to/World of Warcraft/_forever_/Interface/AddOns/DaylightUI_GuildPins"
+```
+
+Before a commit, run:
+
+```sh
+luacheck .    # lint, config in .luacheckrc
+busted        # tests for Logic.lua, in spec/
+```
+
+| File | What it holds |
+|---|---|
+| `Logic.lua` | Pure logic with no game calls: message format, versions, stacking, minimap math. Tested. |
+| `Core.lua` | Settings, sending and hearing positions, the guild roster. |
+| `Map.lua` | The world map: dots, zone badges, the zone note. |
+| `Minimap.lua` | The minimap dots. |
+| `Look.lua` | Fonts, colors and shapes, from Daylight UI or the plain look. |
+| `Options.lua` | Both settings pages. |
+| `Locales.lua` | Translations. |
+
+The message format between clients is in [PROTOCOL.md](PROTOCOL.md); from 1.0 on it only grows at the end. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+### Translating
+
+Every text goes through `Locales.lua`, keyed by its English. Add a block for your language there (the file shows how) and open a pull request.
 
 ## Credits
 
 Written by MagicTrevor with Claude (Anthropic), using Claude Code. Commits Claude worked on carry a `Co-Authored-By` line.
 
-## Install for development
+## License
 
-Symlink the repository into the game's AddOns folder, then `/reload` in game after each change:
-
-```sh
-ln -s /var/mnt/Misc/repos/DaylightUI_GuildPins \
-  "$HOME/.local/share/Steam/steamapps/compatdata/2698305339/pfx/drive_c/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns/DaylightUI_GuildPins"
-```
-
-Run `luacheck .` and `busted` (tests for `Logic.lua` in `spec/`) before a commit. The message format is in [PROTOCOL.md](PROTOCOL.md).
-
-Errors go to the game's error handler with their stack, each one once per session. To report repeats too, run `/run DaylightUI_GuildPinsDebug = true`. [BugSack](https://www.curseforge.com/wow/addons/bugsack) shows full Lua errors.
+[MIT](LICENSE).
