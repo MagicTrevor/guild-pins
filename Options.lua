@@ -150,7 +150,10 @@ if API then
         ns.BumpStyle()   -- the accent color may have changed
         ns.Refresh()
     end)
-    me.On("TestModeChanged", function() ns.Refresh() end)
+    me.On("TestModeChanged", function()
+        ns.Settings(true)
+        ns.Refresh()
+    end)
 
     DaylightUI:RegisterModule(ADDON, {
         plugin = ADDON,

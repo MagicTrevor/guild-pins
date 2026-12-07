@@ -8,8 +8,9 @@ local Look = ns.Look
 local L = ns.L
 local try = ns.try
 
-local TEMPLATE      = "DaylightUIGuildPinsPinTemplate"
-local ZONE_TEMPLATE = "DaylightUIGuildPinsZonePinTemplate"
+local TEMPLATE      = "GuildPinsPinTemplate"
+local ZONE_TEMPLATE = "GuildPinsZonePinTemplate"
+local TEMPLATES     = { TEMPLATE, ZONE_TEMPLATE }
 local TOOLTIP_MAX   = 20
 
 local Provider   -- the world map data provider, once the map is loaded
@@ -642,6 +643,13 @@ local function trim(list, n)
     for i = n + 1, #list do list[i] = nil end
 end
 
+-- Sort orders, made once.
+local function byLevel(a, b) return ns.ByLevel(a.m, b.m) end
+local function byCount(a, b)
+    if #a.g.list ~= #b.g.list then return #a.g.list > #b.g.list end
+    return a.g.mapID < b.g.mapID
+end
+
 local function refreshAll(self)
     self:RemoveAllData()
     local map = self:GetMap()
@@ -672,7 +680,7 @@ local function refreshAll(self)
     end
     trim(points, n)
     -- Highest level first, so each stack is drawn in its top guildmate's color.
-    table.sort(points, function(a, b) return ns.ByLevel(a.m, b.m) end)
+    table.sort(points, byLevel)
     for _, stack in ipairs(ns.Logic.Stack(points, opt.size * 1.15)) do
         local list, sx, sy = {}, 0, 0
         for i, p in ipairs(stack) do
@@ -699,10 +707,7 @@ local function refreshAll(self)
             end
         end
         trim(badges, count)
-        table.sort(badges, function(a, b)
-            if #a.g.list ~= #b.g.list then return #a.g.list > #b.g.list end
-            return a.g.mapID < b.g.mapID
-        end)
+        table.sort(badges, byCount)
         for _, stack in ipairs(ns.Logic.Stack(badges, badgeSize(1) + 2)) do
             local first = stack[1]
             local g = first.g
@@ -729,8 +734,8 @@ function ns.StartMap()
         return false
     end
 
-    DaylightUIGuildPinsPinMixin = CreateFromMixins(MapCanvasPinMixin, Pin)
-    DaylightUIGuildPinsZonePinMixin = CreateFromMixins(MapCanvasPinMixin, ZonePin)
+    GuildPinsPinMixin = CreateFromMixins(MapCanvasPinMixin, Pin)
+    GuildPinsZonePinMixin = CreateFromMixins(MapCanvasPinMixin, ZonePin)
 
     Provider = CreateFromMixins(MapCanvasDataProviderMixin)
 
@@ -753,7 +758,7 @@ function ns.StartMap()
     -- Zooming changes which dots overlap.
     -- Panning and zooming move the pins by fractions of a pixel: snap again.
     local function snapAll(map)
-        for _, template in ipairs({ TEMPLATE, ZONE_TEMPLATE }) do
+        for _, template in ipairs(TEMPLATES) do
             for pin in map:EnumeratePinsByTemplate(template) do pin:Snap() end
         end
     end

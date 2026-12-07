@@ -68,6 +68,7 @@ local function hideFrom(i)
         if p:IsShown() then
             p:Hide()
             p.member = nil
+            p.ox = nil
         end
     end
 end
@@ -100,8 +101,13 @@ local function place(m)
     local p = getPin(P.n)
     p.member = m
     p.yards = yards
-    p:ClearAllPoints()
-    p:SetPoint("CENTER", Minimap, "CENTER", right * P.scale, up * P.scale)
+    -- Standing still, nothing moves: anchor again only on a change.
+    local ox, oy = right * P.scale, up * P.scale
+    if p.ox ~= ox or p.oy ~= oy then
+        p.ox, p.oy = ox, oy
+        p:ClearAllPoints()
+        p:SetPoint("CENTER", Minimap, "CENTER", ox, oy)
+    end
     -- The look only changes with the guildmate, their class, the size or the style.
     local st = P.style
     if p.size ~= s or p.class ~= m.class or p.dead ~= m.dead or p.styled ~= st.version then
@@ -112,18 +118,24 @@ local function place(m)
     end
     p:SetAlpha(ns.Freshness(m) * st.alpha * (onEdge and EDGE_ALPHA or 1))
     p:Show()
+    -- The tooltip's distance follows, at most twice a second.
+    if GameTooltip:IsOwned(p) and P.now - (p.told or 0) >= 0.5 then
+        p.told = P.now
+        onEnter(p)
+    end
     return true
 end
 
 -- Returns true while some guildmate is near: then the dots move with me
 -- 20 times a second. With everyone far away, twice a second is enough.
 local function update()
-    if not (ns.Get("show") and ns.Get("minimap")) or IsInInstance() or not Minimap:IsVisible() then
+    local S = ns.Settings()
+    if not (S.show and S.minimap) or IsInInstance() or not Minimap:IsVisible() then
         hideFrom(1)
         return false
     end
 
-    local test = ns.TestShown()
+    local test = S.test
     if not next(ns.members) and not test then hideFrom(1) return false end
 
     local mapID, px, py = ns.MyPosition()
@@ -142,12 +154,13 @@ local function update()
     P.mapID, P.px, P.py, P.wide, P.high, P.facing, P.radius = mapID, px, py, wide, high, facing, radius
     P.scale = Minimap:GetWidth() / 2 / radius
     P.round = (GetMinimapShape and GetMinimapShape() or "ROUND") == "ROUND"
-    local size = ns.Get("minimapSize")
+    local size = S.minimapSize
     P.size = size - size % 2
     P.edgeSize = math.max(6, P.size - 2)
     P.limit = radius - (P.size / 2 + 1) / P.scale   -- keep the whole dot inside the map
-    P.edges = ns.Get("minimapEdge")
+    P.edges = S.minimapEdge
     P.style = ns.Style()
+    P.now = GetTime()
     P.n = 0
 
     local near = false

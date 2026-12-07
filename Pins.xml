@@ -4,12 +4,12 @@
          for pins with mouse motion (and OnMouseUp/OnMouseDown for pins with clicks). It asserts that a pin has no OnEnter/OnLeave of its own. -->
 
     <!-- One guildmate who runs Guild Pins: an exact spot. -->
-    <Frame name="DaylightUIGuildPinsPinTemplate" mixin="DaylightUIGuildPinsPinMixin" enableMouseMotion="true" enableMouseClicks="true" virtual="true">
+    <Frame name="GuildPinsPinTemplate" mixin="GuildPinsPinMixin" enableMouseMotion="true" enableMouseClicks="true" virtual="true">
         <Size x="14" y="14"/>
     </Frame>
 
     <!-- The other online guildmates in one zone, from the guild roster. -->
-    <Frame name="DaylightUIGuildPinsZonePinTemplate" mixin="DaylightUIGuildPinsZonePinMixin" enableMouseMotion="true" enableMouseClicks="true" virtual="true">
+    <Frame name="GuildPinsZonePinTemplate" mixin="GuildPinsZonePinMixin" enableMouseMotion="true" enableMouseClicks="true" virtual="true">
         <Size x="20" y="20"/>
     </Frame>
 </Ui>

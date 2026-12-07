@@ -64,6 +64,21 @@ function ns.Style(now)
     return style
 end
 
+-- Every setting, plus "test" (sample pins shown), read at most once a
+-- second, for code that runs many times a second (the minimap). A setting
+-- change reads them at once; a profile switch shows within a second.
+local snapshot = {}
+local snapshotRead = -math.huge
+
+function ns.Settings(now)
+    if now or GetTime() - snapshotRead >= 1 then
+        snapshotRead = GetTime()
+        for key in pairs(ns.DEFAULTS) do snapshot[key] = ns.Get(key) end
+        snapshot.test = ns.TestShown() and true or false
+    end
+    return snapshot
+end
+
 -- The look around the dots changed (Daylight UI's accent): paint them again.
 function ns.BumpStyle()
     style.version = style.version + 1
@@ -141,8 +156,20 @@ function ns.ToWorld(mapID, x, y)
     if ok and cont and world then return cont, world end
 end
 
+-- Asked for every guildmate on each minimap move, so answers are kept
+-- until the group changes (GROUP_ROSTER_UPDATE clears them).
+local inGroup = {}
 function ns.InMyGroup(name)
-    return UnitInParty(name) or UnitInRaid(name)
+    local v = inGroup[name]
+    if v == nil then
+        v = (UnitInParty(name) or UnitInRaid(name)) and true or false
+        inGroup[name] = v
+    end
+    return v
+end
+
+local function groupChanged()
+    wipe(inGroup)
 end
 
 local myFullName, myRealm
@@ -219,6 +246,18 @@ local function tick(force)
     if send(text) then
         last.mapID, last.x, last.y, last.t, last.dead = mapID, x, y, now, dead
     end
+end
+
+-- A zone change, a loading screen and a level often come together: one
+-- send a second after the last of them, not one each.
+local soonQueued = false
+local function tickSoon()
+    if soonQueued then return end
+    soonQueued = true
+    C_Timer.After(1, function()
+        soonQueued = false
+        try(tick, true)
+    end)
 end
 
 local ticker, tickerInterval
@@ -547,6 +586,7 @@ end
 ------------------------------------------------------------------------
 function ns.OnSettingChanged(key)
     ns.Style(true)
+    ns.Settings(true)
     if key == "interval" then startTicker() end
     if key == "share" or key == "afk" or key == "pvp" then try(tick, true) end
     ns.Refresh()
@@ -597,6 +637,7 @@ local function slash(msg)
         else
             ns.testMode = not ns.testMode
             ns.Print(ns.testMode and L["sample pins on."] or L["sample pins off."])
+            ns.Settings(true)
             ns.Refresh()
         end
     elseif word == "options" or word == "config" then
@@ -608,9 +649,9 @@ local function slash(msg)
     end
 end
 
-SLASH_DAYLIGHTUIGUILDPINS1 = "/guildpins"
-SLASH_DAYLIGHTUIGUILDPINS2 = "/gpins"
-SlashCmdList.DAYLIGHTUIGUILDPINS = function(msg) try(slash, msg) end
+SLASH_GUILDPINS1 = "/guildpins"
+SLASH_GUILDPINS2 = "/gpins"
+SlashCmdList.GUILDPINS = function(msg) try(slash, msg) end
 
 -- Options.lua replaces this.
 function ns.OpenOptions() end
@@ -656,14 +697,17 @@ function ns.Start()
     events:SetScript("OnEvent", function(_, event, ...)
         if event == "CHAT_MSG_ADDON" then
             try(onMessage, ...)
-        elseif event == "GROUP_ROSTER_UPDATE" or event == "GUILD_ROSTER_UPDATE" then
+        elseif event == "GROUP_ROSTER_UPDATE" then
+            groupChanged()
+            ns.RosterChanged()
+        elseif event == "GUILD_ROSTER_UPDATE" then
             ns.RosterChanged()
         elseif event == "PLAYER_LOGOUT" then
             sendLeave()
         else
             -- New zone, a loading screen, a new level, dying or coming back:
             -- tell the guild now.
-            C_Timer.After(1, function() try(tick, true) end)
+            tickSoon()
         end
     end)
 

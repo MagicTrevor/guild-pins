@@ -12,10 +12,10 @@ ignore = {
 globals = {
     "GuildPinsDB",
     "GuildPinsDebug",
-    "DaylightUIGuildPinsPinMixin",
-    "DaylightUIGuildPinsZonePinMixin",
-    "SLASH_DAYLIGHTUIGUILDPINS1",
-    "SLASH_DAYLIGHTUIGUILDPINS2",
+    "GuildPinsPinMixin",
+    "GuildPinsZonePinMixin",
+    "SLASH_GUILDPINS1",
+    "SLASH_GUILDPINS2",
     "SlashCmdList",
 }
 
@@ -31,5 +31,5 @@ read_globals = {
     "MenuUtil", "Minimap", "MinimalSliderWithSteppersMixin", "RAID_CLASS_COLORS", "Settings",
     "STANDARD_TEXT_FONT", "UiMapPoint", "UNKNOWN", "UnitClass", "UnitInParty", "UnitInRaid",
     "UnitIsAFK", "UnitIsDeadOrGhost", "UnitIsPVP", "UnitLevel", "UnitName", "WHISPER", "WorldMapFrame",
-    "Ambiguate", "GetLocale", "issecretvalue", "strsplit", "geterrorhandler",
+    "Ambiguate", "GetLocale", "wipe", "issecretvalue", "strsplit", "geterrorhandler",
 }
