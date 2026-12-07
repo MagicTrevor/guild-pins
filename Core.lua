@@ -9,9 +9,9 @@
 -- on its own otherwise. Uses only DaylightUI.API and the game's own API.
 
 local ADDON, ns = ...
+local Logic = ns.Logic
 
 ns.PREFIX = "DUIGuildPins"          -- addon message prefix (16 characters at most)
-local PROTO     = "1"               -- message format version
 local STALE     = 90                -- seconds without news before a pin goes away
 local HEARTBEAT = 30                -- send at least this often, even when standing still
 local MOVED     = 0.002             -- smallest change in map position worth sending (a few yards)
@@ -82,8 +82,8 @@ function ns.Refresh() end
 
 ------------------------------------------------------------------------
 -- Guildmates we have heard from.
--- members[key] = { name, full, mapID, x, y, class, level, version, seen,
---                  cont, world, stamp }
+-- members[key] = { name, full, mapID, x, y, class, level, version, dead,
+--                  seen, cont, world, stamp }
 -- "key" (and "full") is ns.Key(name), always Name-Realm; "name" is the
 -- short form. "stamp" goes up each time the position changes.
 ------------------------------------------------------------------------
@@ -146,7 +146,7 @@ end
 
 -- Tells the guild to take my pin off their maps.
 local function sendLeave()
-    if last.mapID and send("L" .. PROTO) then
+    if last.mapID and send(Logic.FormatLeave()) then
         last.mapID = nil
     end
 end
@@ -169,17 +169,17 @@ local function tick(force)
     if not mapID then return end
 
     local now = GetTime()
-    local moved = mapID ~= last.mapID
+    local dead = UnitIsDeadOrGhost("player") and true or false
+    local changed = mapID ~= last.mapID
         or math.abs(x - last.x) > MOVED
         or math.abs(y - last.y) > MOVED
-    if not (force or moved or now - last.t >= HEARTBEAT) then return end
+        or dead ~= last.dead
+    if not (force or changed or now - last.t >= HEARTBEAT) then return end
 
     local _, class = UnitClass("player")
-    -- Fields after the level are new in 0.3; older versions ignore them.
-    local text = string.format("P%s;%d;%.4f;%.4f;%s;%d;%s", PROTO, mapID, x, y, class or "",
-        UnitLevel("player") or 0, ns.VERSION)
+    local text = Logic.FormatPosition(mapID, x, y, class, UnitLevel("player"), ns.VERSION, { dead = dead })
     if send(text) then
-        last.mapID, last.x, last.y, last.t = mapID, x, y, now
+        last.mapID, last.x, last.y, last.t, last.dead = mapID, x, y, now, dead
     end
 end
 
@@ -207,29 +207,16 @@ local function onHello()
 end
 
 local function sendHello()
-    send("Q" .. PROTO)
+    send(Logic.FormatHello())
 end
 
 ------------------------------------------------------------------------
 -- Version: one line in chat when a guildmate runs a newer version.
 ------------------------------------------------------------------------
-local function versionParts(v)
-    local a, b, c = tostring(v):match("^(%d+)%.?(%d*)%.?(%d*)")
-    return tonumber(a) or 0, tonumber(b) or 0, tonumber(c) or 0
-end
-
-local function isNewer(v, than)
-    local a1, b1, c1 = versionParts(v)
-    local a2, b2, c2 = versionParts(than)
-    if a1 ~= a2 then return a1 > a2 end
-    if b1 ~= b2 then return b1 > b2 end
-    return c1 > c2
-end
-
 local toldNewer = false
 local function noteVersion(v)
-    if toldNewer or not v or not v:match("^%d+%.%d+") or not ns.VERSION:match("^%d") then return end
-    if isNewer(v, ns.VERSION) then
+    if toldNewer or not Logic.IsVersion(v) or not Logic.IsVersion(ns.VERSION) then return end
+    if Logic.IsNewer(v, ns.VERSION) then
         toldNewer = true
         print("|cff66bff2Guild Pins|r: a guildmate runs version " .. v .. "; you have " .. ns.VERSION .. ".")
     end
@@ -244,7 +231,7 @@ local function onMessage(prefix, text, channel, sender)
     if isMe(sender) then return end
 
     local key = ns.Key(sender)
-    local kind = text:sub(1, 1)
+    local kind, p = Logic.Parse(text)
     if kind == "Q" then
         onHello()
         return
@@ -256,18 +243,12 @@ local function onMessage(prefix, text, channel, sender)
         end
         return
     end
-    if kind ~= "P" then return end
+    if kind ~= "P" then return end    -- unknown or malformed: a later version's, or junk
+    -- Only maps this client knows.
+    if not C_Map.GetMapInfo(p.mapID) then return end
 
     local now = GetTime()
-    local proto, mapID, x, y, class, level, version = strsplit(";", text:sub(2))
-    if proto ~= PROTO then return end
-    mapID, x, y, level = tonumber(mapID), tonumber(x), tonumber(y), tonumber(level)
-    if not (mapID and x and y) or x < 0 or x > 1 or y < 0 or y > 1 then return end
-    -- Only a class token (capital letters) is used as a table key later.
-    if class and not class:match("^%u+$") then class = nil end
-    if level and (level < 1 or level > 100) then level = nil end
-
-    if version and (#version > 12 or not version:match("^[%w%.%-]+$")) then version = nil end
+    local mapID, x, y, class, level, version = p.mapID, p.x, p.y, p.class, p.level, p.version
 
     local m = members[key]
     if not m then
@@ -278,9 +259,11 @@ local function onMessage(prefix, text, channel, sender)
     end
     m.seen, m.version = now, version
     -- A heartbeat from someone standing still changes nothing on the map.
-    if m.mapID == mapID and m.x == x and m.y == y and m.class == class and m.level == level then
+    if m.mapID == mapID and m.x == x and m.y == y and m.class == class and m.level == level
+        and m.dead == p.dead then
         return
     end
+    m.dead = p.dead
     m.mapID, m.x, m.y = mapID, x, y
     m.class = class
     m.level = level
@@ -603,6 +586,9 @@ function ns.Start()
     events:RegisterEvent("ZONE_CHANGED_NEW_AREA")
     events:RegisterEvent("PLAYER_ENTERING_WORLD")
     events:RegisterEvent("PLAYER_LEVEL_UP")
+    events:RegisterEvent("PLAYER_DEAD")        -- dead, ghost and alive again go out at once
+    events:RegisterEvent("PLAYER_ALIVE")
+    events:RegisterEvent("PLAYER_UNGHOST")
     events:RegisterEvent("GROUP_ROSTER_UPDATE")
     events:RegisterEvent("GUILD_ROSTER_UPDATE")
     events:RegisterEvent("PLAYER_LOGOUT")
@@ -616,7 +602,8 @@ function ns.Start()
         elseif event == "PLAYER_LOGOUT" then
             sendLeave()
         else
-            -- New zone, a loading screen or a new level: tell the guild now.
+            -- New zone, a loading screen, a new level, dying or coming back:
+            -- tell the guild now.
             C_Timer.After(1, function() try(tick, true) end)
         end
     end)

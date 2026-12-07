@@ -2,6 +2,7 @@
 std = "lua51"
 max_line_length = 140
 files["Options.lua"] = { max_line_length = false }   -- long help strings
+files["spec/"] = { std = "+busted" }
 exclude_files = { ".release/" }
 ignore = {
     "212/self",   -- unused self in methods
@@ -29,6 +30,6 @@ read_globals = {
     "IsInGuild", "IsInInstance", "IsLoggedIn", "MapCanvasDataProviderMixin", "MapCanvasPinMixin",
     "MenuUtil", "Minimap", "MinimalSliderWithSteppersMixin", "RAID_CLASS_COLORS", "Settings",
     "STANDARD_TEXT_FONT", "UiMapPoint", "UNKNOWN", "UnitClass", "UnitInParty", "UnitInRaid",
-    "UnitIsAFK", "UnitIsPVP", "UnitLevel", "UnitName", "WHISPER", "WorldMapFrame",
+    "UnitIsAFK", "UnitIsDeadOrGhost", "UnitIsPVP", "UnitLevel", "UnitName", "WHISPER", "WorldMapFrame",
     "Ambiguate", "issecretvalue", "strsplit", "geterrorhandler",
 }

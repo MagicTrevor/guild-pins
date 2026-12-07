@@ -54,6 +54,6 @@ ln -s /var/mnt/Misc/repos/DaylightUI_GuildPins \
   "$HOME/.local/share/Steam/steamapps/compatdata/2698305339/pfx/drive_c/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns/DaylightUI_GuildPins"
 ```
 
-Run `luacheck .` before a commit (config in `.luacheckrc`). A version tag (`v0.3.0`) builds a release zip through `.github/workflows/release.yml` and `.pkgmeta`, once the repository has a remote and the upload secrets.
+Run `luacheck .` and `busted` (tests for `Logic.lua` in `spec/`) before a commit. The message format is in [PROTOCOL.md](PROTOCOL.md).
 
 Errors go to the game's error handler with their stack, each one once per session. To report repeats too, run `/run DaylightUI_GuildPinsDebug = true`. [BugSack](https://www.curseforge.com/wow/addons/bugsack) shows full Lua errors.

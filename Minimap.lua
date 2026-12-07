@@ -5,6 +5,7 @@
 
 local _, ns = ...
 local Look = ns.Look
+local Logic = ns.Logic
 local try = ns.try
 local issecret = ns.issecret
 
@@ -84,9 +85,7 @@ local function hideFrom(i)
 end
 
 ------------------------------------------------------------------------
--- Placing them. Map positions run east (x) and south (y); the minimap's
--- offsets run right and up. A rotating minimap turns the world so the way
--- I face points up.
+-- Placing them (the math is Logic.MinimapOffset).
 ------------------------------------------------------------------------
 local function update()
     if not (ns.Get("show") and ns.Get("minimap")) or IsInInstance() or not Minimap:IsVisible() then
@@ -103,11 +102,10 @@ local function update()
     local radius = C_Minimap and C_Minimap.GetViewRadius and C_Minimap.GetViewRadius()
     if not (wide and high and wide > 0 and radius and radius > 0) then hideFrom(1) return false end
 
-    local sin, cos = 0, 1
+    local facing
     if GetCVarBool("rotateMinimap") then
-        local facing = GetPlayerFacing()
+        facing = GetPlayerFacing()
         if not facing or issecret(facing) then hideFrom(1) return false end
-        sin, cos = math.sin(facing), math.cos(facing)
     end
 
     local half = Minimap:GetWidth() / 2
@@ -124,21 +122,13 @@ local function update()
         if ns.InMyGroup(m.name) then return end
         local x, y = spotOn(m, mapID)
         if not x then return end
-        local east, north = (x - px) * wide, (py - y) * high
-        local right = east * cos + north * sin
-        local up = -east * sin + north * cos
-        local inside
-        if round then
-            inside = right * right + up * up <= limit * limit
-        else
-            inside = math.abs(right) <= limit and math.abs(up) <= limit
-        end
-        if not inside then return end
+        local right, up, yards = Logic.MinimapOffset(px, py, x, y, wide, high, facing)
+        if not Logic.Inside(right, up, limit, round) then return end
 
         n = n + 1
         local p = getPin(n)
         p.member = m
-        p.yards = math.sqrt(east * east + north * north)
+        p.yards = yards
         p:ClearAllPoints()
         p:SetPoint("CENTER", Minimap, "CENTER", right * scale, up * scale)
         -- The look only changes with the guildmate, their class or the size.

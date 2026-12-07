@@ -8,6 +8,7 @@
 ## Group: DaylightUI_GuildPins
 ## X-License: MIT
 
+Logic.lua
 Look.lua
 Core.lua
 Map.lua

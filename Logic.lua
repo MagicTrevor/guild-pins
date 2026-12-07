@@ -1,0 +1,141 @@
+-- Guild Pins: the pure logic, with no calls into the game.
+-- Kept apart so the tests in spec/ can run it outside the game (busted).
+--
+-- Message format, version 1 (frozen at 1.0; see PROTOCOL.md):
+--   P1;mapID;x;y;CLASS;level;version;flags   my position
+--   L1                                       take my dot off your maps
+--   Q1                                       who is where? (answered with a P)
+-- Fields after "level" may be missing (older senders). Extra fields at the
+-- end, and unknown flag letters, are ignored, so later versions can add
+-- to the end without breaking this one. Unknown message kinds are ignored.
+
+local _, ns = ...
+
+local Logic = {}
+ns.Logic = Logic
+
+Logic.PROTO = "1"
+
+------------------------------------------------------------------------
+-- Messages.
+------------------------------------------------------------------------
+
+-- flags: a table of booleans; only "dead" is defined.
+function Logic.FormatPosition(mapID, x, y, class, level, version, flags)
+    local f = ""
+    if flags and flags.dead then f = f .. "d" end
+    return string.format("P%s;%d;%.4f;%.4f;%s;%d;%s;%s", Logic.PROTO, mapID, x, y, class or "",
+        level or 0, version or "", f)
+end
+
+function Logic.FormatLeave() return "L" .. Logic.PROTO end
+function Logic.FormatHello() return "Q" .. Logic.PROTO end
+
+local function split(text)
+    local parts = {}
+    for part in (text .. ";"):gmatch("([^;]*);") do parts[#parts + 1] = part end
+    return parts
+end
+
+-- Returns the kind ("P", "L" or "Q") and, for "P", a table:
+-- { mapID, x, y, class, level, version, dead }. Returns nil for anything
+-- unknown or malformed.
+function Logic.Parse(text)
+    if type(text) ~= "string" or #text < 2 or #text > 255 then return end
+    local kind = text:sub(1, 1)
+    if kind == "L" or kind == "Q" then
+        if text:sub(2) == Logic.PROTO then return kind end
+        return
+    end
+    if kind ~= "P" then return end
+
+    local f = split(text:sub(2))
+    if f[1] ~= Logic.PROTO then return end
+    local mapID, x, y = tonumber(f[2]), tonumber(f[3]), tonumber(f[4])
+    if not (mapID and x and y) then return end
+    if mapID < 1 or mapID ~= math.floor(mapID) then return end
+    if x < 0 or x > 1 or y < 0 or y > 1 then return end
+
+    local class = f[5]
+    -- Only a class token (capital letters) is used as a table key later.
+    if not class or not class:match("^%u+$") then class = nil end
+    local level = tonumber(f[6])
+    if level and (level < 1 or level > 100 or level ~= math.floor(level)) then level = nil end
+    local version = f[7]
+    if version and (version == "" or #version > 12 or not version:match("^[%w%.%-]+$")) then version = nil end
+    local flags = f[8] or ""
+
+    return "P", {
+        mapID = mapID, x = x, y = y, class = class, level = level,
+        version = version, dead = flags:find("d", 1, true) ~= nil,
+    }
+end
+
+------------------------------------------------------------------------
+-- Versions: "1.2.3", missing parts count as 0, anything after is ignored.
+------------------------------------------------------------------------
+local function versionParts(v)
+    local a, b, c = tostring(v):match("^(%d+)%.?(%d*)%.?(%d*)")
+    return tonumber(a) or 0, tonumber(b) or 0, tonumber(c) or 0
+end
+
+function Logic.IsVersion(v)
+    return type(v) == "string" and v:match("^%d+%.%d+") ~= nil
+end
+
+function Logic.IsNewer(v, than)
+    local a1, b1, c1 = versionParts(v)
+    local a2, b2, c2 = versionParts(than)
+    if a1 ~= a2 then return a1 > a2 end
+    if b1 ~= b2 then return b1 > b2 end
+    return c1 > c2
+end
+
+------------------------------------------------------------------------
+-- Looks.
+------------------------------------------------------------------------
+
+-- How solid a dot is for news this old: full until 45 seconds, then down
+-- to 35% at 90 seconds (when it goes away).
+function Logic.Freshness(age)
+    if age <= 45 then return 1 end
+    return math.max(0.35, 1 - (age - 45) / 45 * 0.65)
+end
+
+-- A zone badge's diameter for a count: the dot size plus 6, then a step up
+-- at 3, 6 and 10. Always even, so its middle falls between two pixels.
+function Logic.BadgeSize(dotSize, count)
+    local size = dotSize + 6
+    if count >= 10 then size = size + 6
+    elseif count >= 6 then size = size + 4
+    elseif count >= 3 then size = size + 2 end
+    return size - size % 2
+end
+
+------------------------------------------------------------------------
+-- The minimap.
+------------------------------------------------------------------------
+
+-- Where (x, y) on a map falls on the minimap, from me at (px, py).
+-- Map positions run east (x) and south (y), 0 to 1 across a map of
+-- wide x high yards; the minimap's offsets run right and up, in yards.
+-- facing: radians, 0 = north, counterclockwise (nil: a north-up minimap).
+-- A rotating minimap turns the world so the way I face points up.
+-- Returns right, up and the distance in yards.
+function Logic.MinimapOffset(px, py, x, y, wide, high, facing)
+    local east, north = (x - px) * wide, (py - y) * high
+    local right, up = east, north
+    if facing then
+        local s, c = math.sin(facing), math.cos(facing)
+        right = east * c + north * s
+        up = -east * s + north * c
+    end
+    return right, up, math.sqrt(east * east + north * north)
+end
+
+-- True when an offset lies inside a minimap of this radius (yards); round
+-- or square.
+function Logic.Inside(right, up, limit, round)
+    if round then return right * right + up * up <= limit * limit end
+    return math.abs(right) <= limit and math.abs(up) <= limit
+end

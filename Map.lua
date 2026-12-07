@@ -191,9 +191,7 @@ end
 -- when they go away (90 seconds).
 local function freshness(m)
     if m.sample then return 1 end
-    local age = GetTime() - m.seen
-    if age <= 45 then return 1 end
-    return math.max(0.35, 1 - (age - 45) / 45 * 0.65)
+    return ns.Logic.Freshness(GetTime() - m.seen)
 end
 ns.Freshness = freshness
 
@@ -272,13 +270,8 @@ end
 ------------------------------------------------------------------------
 local ZonePin = {}
 
--- Diameter for a count: the dot size plus 6, then a step up at 3, 6 and 10.
 local function badgeSize(count)
-    local size = opt.size + 6
-    if count >= 10 then size = size + 6
-    elseif count >= 6 then size = size + 4
-    elseif count >= 3 then size = size + 2 end
-    return size - size % 2   -- even, so the middle falls between two pixels on both axes
+    return ns.Logic.BadgeSize(opt.size, count)
 end
 
 function ZonePin:OnLoad()
