@@ -75,7 +75,7 @@ end
 -- /gpins nudge (Core.lua) on the sample badges.
 Look.Nudge = {
     daylight = { down = 0.10, right = 0, one = 0.00 },   -- Daylight UI's fonts
-    plain    = { down = 0.03, right = 0.08, one = 0.04 },   -- Arial Narrow (tuned in game)
+    plain    = { down = 0.03, right = 0.08, one = -0.04 },  -- Arial Narrow (tuned in game, measured from screenshots)
 }
 
 function Look.CenterCount(fs, frame, fontSize, text)
