@@ -611,6 +611,15 @@ function ns.Start()
     if ns.StartMap then try(ns.StartMap) end
     if ns.StartMinimap then try(ns.StartMinimap) end
     if ns.OnStarted then try(ns.OnStarted) end
+
+    -- Once per account: say that the location goes to the guild, and how to stop it.
+    if db and not db.noticed then
+        db.noticed = true
+        if ns.Get("share") then
+            print("|cff66bff2Guild Pins|r: your map position is shared with your guild while you play"
+                .. " (not in dungeons, raids or while AFK). |cffffffff/gpins options|r to turn it off.")
+        end
+    end
     startTicker()
     C_Timer.NewTicker(15, function() try(sweep) end)
     C_Timer.After(3, function()
