@@ -84,6 +84,15 @@ local function classed(name, r, g, b)
     return string.format("|cff%02x%02x%02x%s|r", r * 255 + 0.5, g * 255 + 0.5, b * 255 + 0.5, name)
 end
 
+-- A level colored by how it compares with mine, the way the game colors
+-- quest and creature levels: red above me, yellow near, green and gray below.
+local function leveled(level)
+    if not level then return "" end
+    local color = GetQuestDifficultyColor and GetQuestDifficultyColor(level)
+    if not color then return tostring(level) end
+    return string.format("|cff%02x%02x%02x%d|r", color.r * 255 + 0.5, color.g * 255 + 0.5, color.b * 255 + 0.5, level)
+end
+
 local function zoneTooltip(owner, g)
     local C = Look.Colors()
 
@@ -103,7 +112,7 @@ local function zoneTooltip(owner, g)
         end
         local r, gg, b = Look.ClassColor(p.class)
         -- A dungeon goes on the right, dimmed, before the level.
-        local right = p.level and tostring(p.level) or ""
+        local right = leveled(p.level)
         if p.sub then right = Look.Hex(C.OFF) .. p.sub .. "|r  " .. right end
         GameTooltip:AddDoubleLine(classed(p.name, r, gg, b), right, r, gg, b, C.LABEL[1], C.LABEL[2], C.LABEL[3])
     end
@@ -211,7 +220,7 @@ function ns.DotTooltip(owner, list, extra)
     if #list == 1 then
         local m = list[1]
         local r, g, b = Look.ClassColor(m.class)
-        GameTooltip:AddDoubleLine(classed(m.name, r, g, b), m.level and tostring(m.level) or "",
+        GameTooltip:AddDoubleLine(classed(m.name, r, g, b), leveled(m.level),
             r, g, b, C.LABEL[1], C.LABEL[2], C.LABEL[3])
         local info = C_Map.GetMapInfo(m.mapID)
         local where = info and info.name or UNKNOWN
@@ -225,7 +234,7 @@ function ns.DotTooltip(owner, list, extra)
         GameTooltip:AddLine(string.format(L["%d guildmates here"], #list), C.VALUE[1], C.VALUE[2], C.VALUE[3])
         for _, m in ipairs(list) do
             local r, g, b = Look.ClassColor(m.class)
-            local right = (m.level and tostring(m.level) or "")
+            local right = leveled(m.level)
             if m.dead then right = Look.Hex(C.BAD) .. (DEAD or L["Dead"]) .. "|r  " .. right end
             GameTooltip:AddDoubleLine(classed(m.name, r, g, b), right, r, g, b, C.LABEL[1], C.LABEL[2], C.LABEL[3])
         end
