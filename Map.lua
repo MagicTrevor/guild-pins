@@ -110,7 +110,8 @@ local function zoneTooltip(owner, g)
             local names = {}
             for i = 1, math.min(#elsewhere, 5) do
                 local p = elsewhere[i]
-                names[i] = p.name .. " (" .. p.sub .. ")"
+                local r, gg, b = Look.ClassColor(p.class)
+                names[i] = Look.Hex({ r, gg, b }) .. p.name .. "|r (" .. p.sub .. ")"
             end
             if #elsewhere > 5 then names[#names + 1] = string.format(L["+%d more"], #elsewhere - 5) end
             GameTooltip:AddLine(" ")
