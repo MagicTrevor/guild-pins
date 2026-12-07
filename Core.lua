@@ -585,22 +585,6 @@ local function slash(msg)
             ns.Print(ns.testMode and L["sample pins on."] or L["sample pins off."])
             ns.Refresh()
         end
-    elseif word == "nudge" then
-        -- Tuning: /gpins nudge right 0.05 down 0.1 one 0.04 (any of them, in
-        -- any order): shares of the count's size, for the font in use.
-        -- Negative moves left or up. Not saved; send the numbers that look right.
-        local n = ns.API and ns.Look.Nudge.daylight or ns.Look.Nudge.plain
-        -- "/gpins nudge reset": back to the values the addon started with.
-        ns.Look.NudgeStart = ns.Look.NudgeStart or { down = n.down, right = n.right, one = n.one }
-        if (msg or ""):lower():find("reset") then
-            for k, v in pairs(ns.Look.NudgeStart) do n[k] = v end
-        end
-        for name, value in (msg or ""):gmatch("(%a+)%s+(%-?[%d%.]+)") do
-            if n[name] and tonumber(value) then n[name] = tonumber(value) end
-        end
-        ns.Print(string.format("count nudge: right %.2f, down %.2f, one %.2f (%s font)", n.right, n.down,
-            n.one, ns.API and "Daylight UI" or "plain"))
-        ns.Refresh()
     elseif word == "options" or word == "config" then
         ns.OpenOptions()
     elseif word == "" or word == "list" then

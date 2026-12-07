@@ -71,8 +71,8 @@ end
 -- its size: "down" and "right" for every count, and "one" more to the right
 -- for a lone 1. Offsets keep their fractions: whole pixels are too coarse
 -- for counts 8 to 12 pixels high.
--- The game can't measure ink, so the shares were tuned by eye in game, with
--- /gpins nudge (Core.lua) on the sample badges.
+-- The game can't measure ink, so the shares were tuned in game on the
+-- sample badges and measured from screenshots.
 Look.Nudge = {
     daylight = { down = 0.10, right = 0, one = 0.00 },   -- Daylight UI's fonts
     plain    = { down = 0.03, right = 0.08, one = -0.04 },  -- Arial Narrow (tuned in game, measured from screenshots)
