@@ -40,7 +40,7 @@ end
 -- The dots.
 ------------------------------------------------------------------------
 local function onEnter(self)
-    ns.DotTooltip(self, { self.member }, string.format("%d yards", self.yards or 0))
+    ns.DotTooltip(self, { self.member }, string.format(ns.L["%d yards"], self.yards or 0))
 end
 
 local function getPin(i)

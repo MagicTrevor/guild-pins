@@ -9,7 +9,7 @@ local _, ns = ...
 local API = DaylightUI and DaylightUI.API
 if API and (API.major ~= 1 or (API.minor or 0) < 3) then
     -- Too old or too new to plug into: run on our own, and say why once.
-    print("|cff66bff2Guild Pins|r: this Daylight UI version can't take the plugin; running on its own.")
+    ns.Print(ns.L["this Daylight UI version can't take the plugin; running on its own."])
     API = nil
 end
 ns.API = API            -- nil when running on its own

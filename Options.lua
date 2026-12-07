@@ -9,6 +9,7 @@
 -- as a plugin after running on its own copies that file's settings in.
 
 local ADDON, ns = ...
+local L = ns.L
 local API = ns.API
 local try = ns.try
 
@@ -48,6 +49,13 @@ local ROWS = {
       needs = "minimap" },
 }
 
+-- In the player's language (Locales.lua).
+for _, row in ipairs(ROWS) do
+    if row.group then row.group = L[row.group] end
+    if row.label then row.label = L[row.label] end
+    if row.desc then row.desc = L[row.desc] end
+end
+
 ------------------------------------------------------------------------
 -- As a Daylight UI plugin.
 ------------------------------------------------------------------------
@@ -55,8 +63,8 @@ if API then
     DaylightUI:RegisterPlugin(ADDON, {
         needs = { 1, 3 },
         color = { 0.40, 0.75, 0.95 },
-        short = "Guild",
-        blurb = "Shows your guildmates on the world map.",
+        short = L["Guild"],
+        blurb = L["Shows your guildmates on the world map and the minimap."],
     })
     local me = API.For(ADDON)
 
@@ -78,8 +86,8 @@ if API then
         end
     end
 
-    me.RegisterTestPart("pins", "Guild Pins samples", true)
-    me.RegisterCommand("guildpins", function() try(ns.List) end, "List guildmates on the map")
+    me.RegisterTestPart("pins", L["Guild Pins samples"], true)
+    me.RegisterCommand("guildpins", function() try(ns.List) end, L["List guildmates on the map"])
 
     -- Keeps a copy of each setting in our own saved variable, for a start
     -- without Daylight UI.
@@ -115,11 +123,11 @@ if API then
 
     DaylightUI:RegisterModule(ADDON, {
         plugin = ADDON,
-        label = "Guild Pins",
+        label = L["Guild Pins"],
         defaults = ns.DEFAULTS,
         options = { pages = {
-            { id = "main", label = "Guild Pins",
-              desc = "Guildmates who also run Guild Pins show at their exact spot; everyone else by zone.",
+            { id = "main", label = L["Guild Pins"],
+              desc = L["Guildmates who also run Guild Pins show at their exact spot; everyone else by zone."],
               groups = groups },
         } },
         OnEnable = function() try(ns.Start) end,
@@ -129,7 +137,7 @@ if API then
         if API.OpenOptions then
             API.OpenOptions(ADDON .. ".main")
         else
-            print("|cff66bff2Guild Pins|r: /dui, then Plugins > Guild.")
+            ns.Print(L["/dui, then Plugins > Guild."])
         end
     end
     return
@@ -144,7 +152,7 @@ function ns.OnDBReady()
     if category or not (Settings and Settings.RegisterVerticalLayoutCategory) then return end
     local db = ns.DB()
     local layout
-    category, layout = Settings.RegisterVerticalLayoutCategory("Guild Pins")
+    category, layout = Settings.RegisterVerticalLayoutCategory(L["Guild Pins"])
 
     local made = {}
     for _, row in ipairs(ROWS) do
@@ -165,7 +173,7 @@ function ns.OnDBReady()
             else
                 local options = Settings.CreateSliderOptions(row.min, row.max, row.step)
                 options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
-                    return row.unit and (value .. " " .. row.unit) or (value .. " s")
+                    return string.format(row.unit and L["%d px"] or L["%d s"], value)
                 end)
                 init = Settings.CreateSlider(category, setting, options, row.desc)
             end

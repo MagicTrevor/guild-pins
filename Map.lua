@@ -5,6 +5,7 @@
 
 local _, ns = ...
 local Look = ns.Look
+local L = ns.L
 local try = ns.try
 
 local TEMPLATE      = "DaylightUIGuildPinsPinTemplate"
@@ -85,12 +86,12 @@ local function zoneTooltip(owner, g)
         local info = C_Map.GetMapInfo(g.mapID)
         title = info and info.name or UNKNOWN
     end
-    GameTooltip:AddDoubleLine(title, #g.list .. " online",
+    GameTooltip:AddDoubleLine(title, string.format(L["%d online"], #g.list),
         C.VALUE[1], C.VALUE[2], C.VALUE[3], C.LABEL[1], C.LABEL[2], C.LABEL[3])
 
     for i, p in ipairs(g.list) do
         if i > TOOLTIP_MAX then
-            GameTooltip:AddLine("+" .. (#g.list - TOOLTIP_MAX) .. " more", C.OFF[1], C.OFF[2], C.OFF[3])
+            GameTooltip:AddLine(string.format(L["+%d more"], #g.list - TOOLTIP_MAX), C.OFF[1], C.OFF[2], C.OFF[3])
             break
         end
         local r, gg, b = Look.ClassColor(p.class)
@@ -100,7 +101,7 @@ local function zoneTooltip(owner, g)
         GameTooltip:AddDoubleLine(p.name, right, r, gg, b, C.LABEL[1], C.LABEL[2], C.LABEL[3])
     end
     if g.sample then
-        GameTooltip:AddLine("Sample", C.OFF[1], C.OFF[2], C.OFF[3])
+        GameTooltip:AddLine(L["Sample"], C.OFF[1], C.OFF[2], C.OFF[3])
     else
         -- Guildmates in places the zone list doesn't know (no map spot).
         local _, elsewhere = ns.RosterByZone()
@@ -110,9 +111,10 @@ local function zoneTooltip(owner, g)
                 local p = elsewhere[i]
                 names[i] = p.name .. " (" .. p.sub .. ")"
             end
-            if #elsewhere > 5 then names[#names + 1] = "+" .. (#elsewhere - 5) .. " more" end
+            if #elsewhere > 5 then names[#names + 1] = string.format(L["+%d more"], #elsewhere - 5) end
             GameTooltip:AddLine(" ")
-            GameTooltip:AddLine("Also online: " .. table.concat(names, ", "), C.OFF[1], C.OFF[2], C.OFF[3], true)
+            GameTooltip:AddLine(string.format(L["Also online: %s"], table.concat(names, ", ")),
+                C.OFF[1], C.OFF[2], C.OFF[3], true)
         end
     end
     GameTooltip:Show()
@@ -145,12 +147,12 @@ end
 -- The actions for one guildmate, under a menu entry (the menu itself or a
 -- guildmate's submenu).
 local function addActions(entry, m)
-    entry:CreateButton(WHISPER or "Whisper", function() whisper(m) end)
+    entry:CreateButton(WHISPER or L["Whisper"], function() whisper(m) end)
     if C_PartyInfo and C_PartyInfo.InviteUnit then
-        entry:CreateButton(INVITE or "Invite", function() C_PartyInfo.InviteUnit(m.full) end)
+        entry:CreateButton(INVITE or L["Invite"], function() C_PartyInfo.InviteUnit(m.full) end)
     end
     if canWaypoint(m) then
-        entry:CreateButton("Set map pin here", function() setWaypoint(m) end)
+        entry:CreateButton(L["Set map pin here"], function() setWaypoint(m) end)
     end
 end
 
@@ -187,9 +189,9 @@ end
 
 -- "now", "40s ago" or "Sample".
 local function heard(m)
-    if m.sample then return "Sample" end
+    if m.sample then return L["Sample"] end
     local ago = math.floor(GetTime() - m.seen)
-    return ago < 10 and "now" or (ago .. "s ago")
+    return ago < 10 and L["now"] or string.format(L["%ds ago"], ago)
 end
 
 local DEAD_COLOR = { 0.45, 0.45, 0.45 }
@@ -207,20 +209,20 @@ function ns.DotTooltip(owner, list, extra)
         local where = info and info.name or UNKNOWN
         if extra then where = extra end
         GameTooltip:AddDoubleLine(where, heard(m), C.TEXT[1], C.TEXT[2], C.TEXT[3], C.OFF[1], C.OFF[2], C.OFF[3])
-        if m.dead then GameTooltip:AddLine(DEAD or "Dead", C.BAD[1], C.BAD[2], C.BAD[3]) end
+        if m.dead then GameTooltip:AddLine(DEAD or L["Dead"], C.BAD[1], C.BAD[2], C.BAD[3]) end
         if not m.sample then
-            GameTooltip:AddLine("Click: whisper.  Right-click: menu.", C.OFF[1], C.OFF[2], C.OFF[3])
+            GameTooltip:AddLine(L["Click: whisper.  Right-click: menu."], C.OFF[1], C.OFF[2], C.OFF[3])
         end
     else
-        GameTooltip:AddLine(#list .. " guildmates here", C.VALUE[1], C.VALUE[2], C.VALUE[3])
+        GameTooltip:AddLine(string.format(L["%d guildmates here"], #list), C.VALUE[1], C.VALUE[2], C.VALUE[3])
         for _, m in ipairs(list) do
             local r, g, b = Look.ClassColor(m.class)
             local right = (m.level and tostring(m.level) or "")
-            if m.dead then right = Look.Hex(C.BAD) .. (DEAD or "Dead") .. "|r  " .. right end
+            if m.dead then right = Look.Hex(C.BAD) .. (DEAD or L["Dead"]) .. "|r  " .. right end
             GameTooltip:AddDoubleLine(m.name, right, r, g, b, C.LABEL[1], C.LABEL[2], C.LABEL[3])
         end
         if #real(list) > 0 then
-            GameTooltip:AddLine("Click: menu.", C.OFF[1], C.OFF[2], C.OFF[3])
+            GameTooltip:AddLine(L["Click: menu."], C.OFF[1], C.OFF[2], C.OFF[3])
         end
     end
     GameTooltip:Show()
@@ -437,7 +439,7 @@ local function makeBanner()
         local C = Look.Colors()
         self.badge:Paint(n, BANNER_BADGE, self.hover)
         Look.Refont(self.text)
-        self.text:SetText(n == 1 and "guildmate in this zone" or "guildmates in this zone")
+        self.text:SetText(n == 1 and L["guildmate in this zone"] or L["guildmates in this zone"])
         self.text:SetTextColor(C.LABEL[1], C.LABEL[2], C.LABEL[3])
         local width = math.ceil(BANNER_PAD + BANNER_BADGE + BANNER_GAP + self.text:GetStringWidth() + BANNER_PAD)
         if width ~= self.width then

@@ -10,6 +10,7 @@
 
 local ADDON, ns = ...
 local Logic = ns.Logic
+local L = ns.L
 
 ns.PREFIX = "DUIGuildPins"          -- addon message prefix (16 characters at most)
 local STALE     = 90                -- seconds without news before a pin goes away
@@ -50,7 +51,7 @@ local function report(err)
     if handler then
         handler(err)
     else
-        print("|cff66bff2Guild Pins|r: " .. key)
+        ns.Print(key)
     end
 end
 
@@ -220,7 +221,7 @@ local function noteVersion(v)
     if toldNewer or not Logic.IsVersion(v) or not Logic.IsVersion(ns.VERSION) then return end
     if Logic.IsNewer(v, ns.VERSION) then
         toldNewer = true
-        print("|cff66bff2Guild Pins|r: a guildmate runs version " .. v .. "; you have " .. ns.VERSION .. ".")
+        ns.Print(string.format(L["a guildmate runs version %s; you have %s."], v, ns.VERSION))
     end
 end
 
@@ -504,7 +505,7 @@ function ns.List()
     local keys = {}
     for key in pairs(members) do keys[#keys + 1] = key end
     table.sort(keys)
-    print("|cff66bff2Guild Pins|r: " .. #keys .. " guildmate(s) sharing their location.")
+    ns.Print(string.format(L["%d guildmate(s) sharing their location."], #keys))
     for _, key in ipairs(keys) do
         local m = members[key]
         local info = C_Map.GetMapInfo(m.mapID)
@@ -515,18 +516,18 @@ function ns.List()
         local groups, unmatched = ns.RosterByZone()
         local count = 0
         for _, g in pairs(groups) do count = count + #g.list end
-        print(string.format("  %s%d more online, shown by zone only.|r", Look.Hex(C.LABEL), count))
+        print("  " .. Look.Hex(C.LABEL) .. string.format(L["%d more online, shown by zone only."], count) .. "|r")
         if #unmatched > 0 then
-            print(string.format("  %s%d online in places with no map marker.|r", Look.Hex(C.OFF), #unmatched))
+            print("  " .. Look.Hex(C.OFF) .. string.format(L["%d online in places with no map marker."], #unmatched) .. "|r")
         end
     end
     local why = holdReason()
     if why then
         local WHY = {
-            off = "You are not sharing your own location.",
-            instance = "Your location is not shared inside instances.",
-            afk = "Your location is not shared while you are AFK.",
-            pvp = "Your location is not shared while you are flagged for PvP.",
+            off = L["You are not sharing your own location."],
+            instance = L["Your location is not shared inside instances."],
+            afk = L["Your location is not shared while you are AFK."],
+            pvp = L["Your location is not shared while you are flagged for PvP."],
         }
         print("  " .. Look.Hex(C.WARN) .. WHY[why] .. "|r")
     end
@@ -536,10 +537,10 @@ local function slash(msg)
     local word = (msg or ""):lower():match("^%s*(%S*)")
     if word == "test" then
         if ns.API then
-            print("|cff66bff2Guild Pins|r: use /dui test and tick \"Guild Pins samples\".")
+            ns.Print(L["use /dui test and tick \"Guild Pins samples\"."])
         else
             ns.testMode = not ns.testMode
-            print("|cff66bff2Guild Pins|r: sample pins " .. (ns.testMode and "on" or "off") .. ".")
+            ns.Print(ns.testMode and L["sample pins on."] or L["sample pins off."])
             ns.Refresh()
         end
     elseif word == "options" or word == "config" then
@@ -547,7 +548,7 @@ local function slash(msg)
     elseif word == "" or word == "list" then
         ns.List()
     else
-        print("|cff66bff2Guild Pins|r: /guildpins [list | test | options]")
+        ns.Print("/guildpins [list | test | options]")
     end
 end
 
@@ -618,8 +619,8 @@ function ns.Start()
     if db and not db.noticed then
         db.noticed = true
         if ns.Get("share") then
-            print("|cff66bff2Guild Pins|r: your map position is shared with your guild while you play"
-                .. " (not in dungeons, raids or while AFK). |cffffffff/gpins options|r to turn it off.")
+            ns.Print(L["your map position is shared with your guild while you play (not in dungeons, raids or while AFK)."]
+                .. " " .. string.format(L["%s to turn it off."], "|cffffffff/gpins options|r"))
         end
     end
     startTicker()
