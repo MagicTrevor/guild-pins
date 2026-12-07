@@ -1,0 +1,15 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <!-- Pins for the world map. Their look is drawn in Core.lua.
+         No scripts here: the map canvas calls OnLoad itself and wires OnMouseEnter/OnMouseLeave
+         for pins with mouse motion. It asserts that a pin has no OnEnter/OnLeave of its own. -->
+
+    <!-- One guildmate who runs Guild Map: an exact spot. -->
+    <Frame name="DaylightUIGuildMapPinTemplate" mixin="DaylightUIGuildMapPinMixin" enableMouseMotion="true" virtual="true">
+        <Size x="14" y="14"/>
+    </Frame>
+
+    <!-- The other online guildmates in one zone, from the guild roster. -->
+    <Frame name="DaylightUIGuildMapZonePinTemplate" mixin="DaylightUIGuildMapZonePinMixin" enableMouseMotion="true" virtual="true">
+        <Size x="20" y="20"/>
+    </Frame>
+</Ui>

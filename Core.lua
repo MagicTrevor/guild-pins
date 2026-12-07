@@ -1,0 +1,544 @@
+-- Guild Map: settings, the guild messages and the guild roster.
+--
+-- Each player with this addon sends their map position to the guild's addon
+-- channel every few seconds. Everyone else draws a pin for them on the world
+-- map (Map.lua). The game gives no positions for guildmates outside your
+-- group, so guildmates without the addon show by zone only, from the roster.
+--
+-- Runs as a Daylight UI plugin when Daylight UI is there (Options.lua), and
+-- on its own otherwise. Uses only DaylightUI.API and the game's own API.
+
+local ADDON, ns = ...
+
+ns.PREFIX = "DUIGuildMap"          -- addon message prefix (16 characters at most)
+local PROTO     = "1"               -- message format version
+local STALE     = 90                -- seconds without news before a pin goes away
+local HEARTBEAT = 30                -- send at least this often, even when standing still
+local MOVED     = 0.002             -- smallest change in map position worth sending (a few yards)
+
+ns.DEFAULTS = {
+    share    = true,   -- send my position to the guild
+    show     = true,   -- draw guildmates on the world map
+    zones    = true,   -- show the other guildmates by zone, from the roster
+    names    = false,  -- write each guildmate's name over their pin
+    size     = 14,     -- pin size in pixels
+    interval = 5,      -- seconds between position checks
+}
+
+local issecret = issecretvalue or function() return false end
+ns.issecret = issecret
+
+-- Errors: the first one always shows in chat, the rest only with the debug flag.
+local errorShown = false
+function ns.try(fn, ...)
+    local ok, err = pcall(fn, ...)
+    if not ok and (not errorShown or DaylightUI_GuildMapDebug) then
+        errorShown = true
+        print("|cff66bff2Guild Map|r: " .. tostring(err))
+    end
+    return ok, err
+end
+local try = ns.try
+
+------------------------------------------------------------------------
+-- Settings: in Daylight UI's profile with Daylight UI, else in our own
+-- saved variable (DaylightUI_GuildMapDB).
+------------------------------------------------------------------------
+local db
+
+function ns.Get(key)
+    local value
+    if ns.API then
+        value = ns.API.GetSetting(ADDON, key)
+    elseif db then
+        value = db[key]
+    end
+    if value == nil then return ns.DEFAULTS[key] end
+    return value
+end
+
+function ns.DB() return db end
+
+-- Map.lua replaces this with its redraw.
+function ns.Refresh() end
+
+------------------------------------------------------------------------
+-- Guildmates we have heard from.
+-- members[key] = { name, mapID, x, y, class, level, seen, cont, world }
+-- "key" is ns.Key(name), always Name-Realm; "name" is the short form.
+------------------------------------------------------------------------
+local members = {}
+ns.members = members
+
+-- Turns a map position into a world position, so it can be drawn on any map
+-- that covers the same spot (the zone, its continent, the world).
+function ns.ToWorld(mapID, x, y)
+    local ok, cont, world = pcall(C_Map.GetWorldPosFromMapPos, mapID, CreateVector2D(x, y))
+    if ok and cont and world then return cont, world end
+end
+
+function ns.InMyGroup(name)
+    return UnitInParty(name) or UnitInRaid(name)
+end
+
+local myFullName, myRealm
+
+-- One form for every name: "Name-Realm". Addon senders always carry the
+-- realm; roster names may not, so a bare name gets my realm.
+function ns.Key(name)
+    if name:find("-", 1, true) then return name end
+    return name .. "-" .. (myRealm or "")
+end
+
+local function isMe(name)
+    return ns.Key(name) == myFullName
+end
+
+------------------------------------------------------------------------
+-- Sending my position.
+------------------------------------------------------------------------
+local last = { mapID = nil, x = 0, y = 0, t = 0 }
+
+-- True when the game took the message. A throttled or refused one is
+-- retried on the next tick instead of waiting for the heartbeat.
+local SUCCESS = Enum.SendAddonMessageResult and Enum.SendAddonMessageResult.Success or 0
+local function send(text)
+    if not IsInGuild() then return false end
+    local ok, result = pcall(C_ChatInfo.SendAddonMessage, ns.PREFIX, text, "GUILD")
+    return ok and (result == nil or result == true or result == SUCCESS)
+end
+
+function ns.MyPosition()
+    local mapID = C_Map.GetBestMapForUnit("player")
+    if not mapID or issecret(mapID) then return end
+    local pos = C_Map.GetPlayerMapPosition(mapID, "player")
+    if not pos then return end
+    local x, y = pos:GetXY()
+    if not x or issecret(x) or issecret(y) or (x == 0 and y == 0) then return end
+    return mapID, x, y
+end
+
+-- Tells the guild to take my pin off their maps.
+local function sendLeave()
+    if last.mapID and send("L" .. PROTO) then
+        last.mapID = nil
+    end
+end
+
+local function tick(force)
+    if not ns.Get("share") then sendLeave() return end
+    if not IsInGuild() then return end
+    -- No positions in dungeons and raids, and the game limits addon messages there.
+    if IsInInstance() then sendLeave() return end
+
+    local mapID, x, y = ns.MyPosition()
+    if not mapID then return end
+
+    local now = GetTime()
+    local moved = mapID ~= last.mapID
+        or math.abs(x - last.x) > MOVED
+        or math.abs(y - last.y) > MOVED
+    if not (force or moved or now - last.t >= HEARTBEAT) then return end
+
+    local _, class = UnitClass("player")
+    local text = string.format("P%s;%d;%.4f;%.4f;%s;%d", PROTO, mapID, x, y, class or "", UnitLevel("player") or 0)
+    if send(text) then
+        last.mapID, last.x, last.y, last.t = mapID, x, y, now
+    end
+end
+
+local ticker, tickerInterval
+local function startTicker()
+    if ticker then ticker:Cancel() end
+    tickerInterval = math.max(1, ns.Get("interval"))
+    ticker = C_Timer.NewTicker(tickerInterval, function()
+        -- A profile switch can change the interval without a SettingChanged.
+        if math.max(1, ns.Get("interval")) ~= tickerInterval then startTicker() return end
+        try(tick)
+    end)
+end
+
+------------------------------------------------------------------------
+-- Hearing guildmates.
+------------------------------------------------------------------------
+local function onMessage(prefix, text, channel, sender)
+    if prefix ~= ns.PREFIX or channel ~= "GUILD" then return end
+    if issecret(text) or issecret(sender) or not text or not sender then return end
+    if isMe(sender) then return end
+
+    local key = ns.Key(sender)
+    local kind = text:sub(1, 1)
+    if kind == "L" then
+        if members[key] then
+            members[key] = nil
+            ns.RosterChanged()   -- they move back to the zone counts
+        end
+        return
+    end
+    if kind ~= "P" then return end
+
+    local proto, mapID, x, y, class, level = strsplit(";", text:sub(2))
+    if proto ~= PROTO then return end
+    mapID, x, y, level = tonumber(mapID), tonumber(x), tonumber(y), tonumber(level)
+    if not (mapID and x and y) or x < 0 or x > 1 or y < 0 or y > 1 then return end
+    -- Only a class token (capital letters) is used as a table key later.
+    if class and not class:match("^%u+$") then class = nil end
+    if level and (level < 1 or level > 100) then level = nil end
+
+    local m = members[key]
+    if not m then
+        m = { name = Ambiguate(sender, "none") }
+        members[key] = m
+        ns.RosterChanged()       -- they leave the zone counts
+    end
+    m.seen = GetTime()
+    -- A heartbeat from someone standing still changes nothing on the map.
+    if m.mapID == mapID and m.x == x and m.y == y and m.class == class and m.level == level then
+        return
+    end
+    m.mapID, m.x, m.y = mapID, x, y
+    m.class = class
+    m.level = level
+    m.cont, m.world = ns.ToWorld(mapID, x, y)
+    ns.Refresh()
+end
+
+local function sweep()
+    local now, removed = GetTime(), false
+    for key, m in pairs(members) do
+        if now - m.seen > STALE then
+            members[key] = nil
+            removed = true
+        end
+    end
+    if removed then ns.RosterChanged() end
+end
+
+------------------------------------------------------------------------
+-- Zone fallback: guildmates without the addon.
+-- The guild roster gives each online member's zone name, but no position.
+------------------------------------------------------------------------
+local ROOT_GUESSES = { 947, 1414, 1415 }   -- Azeroth, Kalimdor, Eastern Kingdoms
+local zoneIndex                            -- place name -> { mapID, sub }, once final
+local partialIndex = {}                    -- the best index so far, until then
+local indexTried = -math.huge              -- GetTime() of the last build
+local indexTries = 0
+local INDEX_TRIES = 6                      -- builds before a partial index is kept
+
+-- The top map above mapID (the world or a continent with no parent).
+local function topOf(mapID)
+    local info = mapID and C_Map.GetMapInfo(mapID)
+    for _ = 1, 10 do
+        if not (info and info.parentMapID and info.parentMapID ~= 0) then break end
+        local parent = C_Map.GetMapInfo(info.parentMapID)
+        if not parent then break end
+        info = parent
+    end
+    return info and info.mapID
+end
+
+-- The nearest Zone map at or above mapID.
+local function zoneOf(mapID)
+    local info = mapID and C_Map.GetMapInfo(mapID)
+    for _ = 1, 10 do
+        if not info or info.mapType == Enum.UIMapType.Zone then break end
+        info = info.parentMapID and info.parentMapID ~= 0 and C_Map.GetMapInfo(info.parentMapID)
+    end
+    return info and info.mapType == Enum.UIMapType.Zone and info.mapID or nil
+end
+
+-- Maps each place name (as the roster spells it, in the game's language) to
+-- its zone's map: zones themselves, and dungeons and towns (Micro maps)
+-- under a zone, which keep their own name as "sub". A name found on two
+-- continents goes to the one I am on.
+local function buildZoneIndex()
+    local index, complete = {}, true
+    local starts = {}
+    local function add(id)
+        if id and not issecret(id) then starts[#starts + 1] = id end
+    end
+    add(C_Map.GetBestMapForUnit("player"))   -- first, so my continent wins ties
+    if C_Map.GetFallbackWorldMapID then add(C_Map.GetFallbackWorldMapID()) end
+    for _, id in ipairs(ROOT_GUESSES) do add(id) end
+
+    local T = Enum.UIMapType
+    local done = {}
+    for _, start in ipairs(starts) do
+        local root = topOf(start)
+        if root and not done[root] then
+            done[root] = true
+            local ok, kids = pcall(C_Map.GetMapChildrenInfo, root, nil, true)
+            if not ok or not kids then
+                complete = false
+            else
+                for pass = 1, 2 do       -- zones first, so a zone's own name wins
+                    for _, info in ipairs(kids) do
+                        local name = info.name
+                        if name and not index[name] then
+                            if pass == 1 and info.mapType == T.Zone then
+                                index[name] = { mapID = info.mapID }
+                            elseif pass == 2 and (info.mapType == T.Dungeon or info.mapType == T.Micro) then
+                                local zone = zoneOf(info.parentMapID)
+                                if zone then index[name] = { mapID = zone, sub = name } end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if next(index) == nil then complete = false end
+    -- Map data can be missing right after login: an incomplete index is used
+    -- for now and built again (at most every 5 seconds, a few times), then
+    -- kept as it is.
+    indexTried = GetTime()
+    indexTries = indexTries + 1
+    if complete or (indexTries >= INDEX_TRIES and next(index) ~= nil) then
+        zoneIndex = index
+    else
+        partialIndex = index
+    end
+end
+
+-- Builds the index again when it is due. True when it was built.
+local function updateIndex()
+    if zoneIndex or GetTime() - indexTried < 5 then return false end
+    buildZoneIndex()
+    return true
+end
+
+------------------------------------------------------------------------
+-- The roster, read once per change and cached: the map redraws often
+-- (each guild message), the roster changes rarely.
+------------------------------------------------------------------------
+local cache = { groups = {}, unmatched = 0, dirty = true }
+
+function ns.ByLevel(a, b)
+    if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) > (b.level or 0) end
+    return a.name < b.name
+end
+
+function ns.RosterChanged()
+    cache.dirty = true
+    ns.Refresh()
+end
+
+-- Online members as name, level, class token, zone. The old roster calls
+-- when the client has them, else the Communities API the game's own guild
+-- window uses.
+local function eachOnline(fn)
+    if GetGuildRosterInfo and GetNumGuildMembers then
+        for i = 1, GetNumGuildMembers() or 0 do
+            local name, _, _, level, _, zone, _, _, online, _, class = GetGuildRosterInfo(i)
+            if online and name then fn(name, level, class, zone) end
+        end
+        return
+    end
+    local clubId = C_Club and C_Club.GetGuildClubId and C_Club.GetGuildClubId()
+    if not clubId then return end
+    local P = Enum.ClubMemberPresence
+    for _, memberId in ipairs(C_Club.GetClubMembers(clubId) or {}) do
+        local info = C_Club.GetMemberInfo(clubId, memberId)
+        local presence = info and info.presence
+        if info and not info.isSelf and info.name
+            and (presence == P.Online or presence == P.Away or presence == P.Busy) then
+            local classInfo = info.classID and C_CreatureInfo.GetClassInfo(info.classID)
+            fn(info.name, info.level, classInfo and classInfo.classFile, info.zone)
+        end
+    end
+end
+
+local function readRoster()
+    local groups, unmatched = {}, 0
+    if not IsInGuild() then return groups, 0 end
+    local index = zoneIndex or partialIndex
+    eachOnline(function(name, level, class, zone)
+        if not zone or zone == "" or issecret(name) or issecret(zone) then return end
+        local short = Ambiguate(name, "none")
+        if isMe(name) or members[ns.Key(name)] or ns.InMyGroup(short) then return end
+        local z = index[zone]
+        if not z then
+            unmatched = unmatched + 1
+            return
+        end
+        local g = groups[z.mapID]
+        if not g then
+            g = { mapID = z.mapID, list = {} }
+            groups[z.mapID] = g
+        end
+        g.list[#g.list + 1] = { name = short, level = level, class = class, sub = z.sub }
+    end)
+    -- Sorted once here, for the tooltips: highest level first, then by name.
+    for _, g in pairs(groups) do table.sort(g.list, ns.ByLevel) end
+    return groups, unmatched
+end
+
+-- Online guildmates shown by zone only: not me, not in my group, and not
+-- already drawn as an exact dot. Returns groups by zone map and how many
+-- place names matched no map. The tables are shared: don't change them.
+function ns.RosterByZone()
+    if updateIndex() then cache.dirty = true end
+    if cache.dirty then
+        cache.groups, cache.unmatched = readRoster()
+        cache.dirty = false
+    end
+    return cache.groups, cache.unmatched
+end
+
+-- Asks the server for a fresh roster (GUILD_ROSTER_UPDATE follows), at most
+-- every 10 seconds.
+local lastRequest = -math.huge
+function ns.RequestRoster()
+    if not IsInGuild() or GetTime() - lastRequest < 10 then return end
+    lastRequest = GetTime()
+    C_GuildInfo.GuildRoster()
+end
+
+-- The zone I am in (walking up from a town or a dungeon map).
+function ns.MyZone()
+    return zoneOf(C_Map.GetBestMapForUnit("player"))
+end
+
+------------------------------------------------------------------------
+-- Test mode: sample pins, so the look can be checked alone.
+-- /dui test with Daylight UI, /guildmap test without.
+------------------------------------------------------------------------
+ns.testMode = false
+
+function ns.TestShown()
+    if ns.API then
+        return DaylightUI.TestPartShown and DaylightUI.TestPartShown("plugin." .. ADDON .. ".pins")
+    end
+    return ns.testMode
+end
+
+------------------------------------------------------------------------
+-- A setting changed (from either options page).
+------------------------------------------------------------------------
+function ns.OnSettingChanged(key)
+    if key == "interval" then startTicker() end
+    if key == "share" then try(tick, true) end
+    ns.Refresh()
+end
+
+------------------------------------------------------------------------
+-- /guildmap (and /dui guildmap): who is on the map.
+------------------------------------------------------------------------
+function ns.List()
+    local Look = ns.Look
+    local C = Look.Colors()
+    local keys = {}
+    for key in pairs(members) do keys[#keys + 1] = key end
+    table.sort(keys)
+    print("|cff66bff2Guild Map|r: " .. #keys .. " guildmate(s) sharing their location.")
+    for _, key in ipairs(keys) do
+        local m = members[key]
+        local info = C_Map.GetMapInfo(m.mapID)
+        print(string.format("  %s%s|r %s%s (%.0f, %.0f)|r", Look.Hex(C.VALUE), m.name, Look.Hex(C.LABEL),
+            info and info.name or "?", m.x * 100, m.y * 100))
+    end
+    if ns.Get("zones") then
+        local groups, unmatched = ns.RosterByZone()
+        local count = 0
+        for _, g in pairs(groups) do count = count + #g.list end
+        print(string.format("  %s%d more online, shown by zone only.|r", Look.Hex(C.LABEL), count))
+        if unmatched > 0 then
+            print(string.format("  %s%d online in places with no map marker.|r", Look.Hex(C.OFF), unmatched))
+        end
+    end
+    if not ns.Get("share") then
+        print("  " .. Look.Hex(C.WARN) .. "You are not sharing your own location.|r")
+    end
+end
+
+local function slash(msg)
+    local word = (msg or ""):lower():match("^%s*(%S*)")
+    if word == "test" then
+        if ns.API then
+            print("|cff66bff2Guild Map|r: use /dui test and tick \"Guild map sample pins\".")
+        else
+            ns.testMode = not ns.testMode
+            print("|cff66bff2Guild Map|r: sample pins " .. (ns.testMode and "on" or "off") .. ".")
+            ns.Refresh()
+        end
+    elseif word == "options" or word == "config" then
+        ns.OpenOptions()
+    elseif word == "" or word == "list" then
+        ns.List()
+    else
+        print("|cff66bff2Guild Map|r: /guildmap [list | test | options]")
+    end
+end
+
+SLASH_DAYLIGHTUIGUILDMAP1 = "/guildmap"
+SlashCmdList.DAYLIGHTUIGUILDMAP = function(msg) try(slash, msg) end
+
+-- Options.lua replaces this.
+function ns.OpenOptions() end
+
+------------------------------------------------------------------------
+-- Start-up. With Daylight UI it runs from the module's OnEnable, so the
+-- plugin switch in General > Plugins (which takes a reload) keeps it from
+-- starting; without Daylight UI, at login.
+------------------------------------------------------------------------
+local started = false
+function ns.Start()
+    if started then return end
+    -- The player's name and realm are only known after login.
+    if not IsLoggedIn() then
+        local wait = CreateFrame("Frame")
+        wait:RegisterEvent("PLAYER_LOGIN")
+        wait:SetScript("OnEvent", function(self)
+            self:UnregisterAllEvents()
+            try(ns.Start)
+        end)
+        return
+    end
+    started = true
+
+    myRealm = GetNormalizedRealmName() or ""
+    myFullName = UnitName("player") .. "-" .. myRealm
+
+    C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX)
+
+    local events = CreateFrame("Frame")
+    events:RegisterEvent("CHAT_MSG_ADDON")
+    events:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+    events:RegisterEvent("PLAYER_ENTERING_WORLD")
+    events:RegisterEvent("PLAYER_LEVEL_UP")
+    events:RegisterEvent("GROUP_ROSTER_UPDATE")
+    events:RegisterEvent("GUILD_ROSTER_UPDATE")
+    events:RegisterEvent("PLAYER_LOGOUT")
+    events:SetScript("OnEvent", function(_, event, ...)
+        if event == "CHAT_MSG_ADDON" then
+            try(onMessage, ...)
+        elseif event == "GROUP_ROSTER_UPDATE" or event == "GUILD_ROSTER_UPDATE" then
+            ns.RosterChanged()
+        elseif event == "PLAYER_LOGOUT" then
+            sendLeave()
+        else
+            -- New zone, a loading screen or a new level: tell the guild now.
+            C_Timer.After(1, function() try(tick, true) end)
+        end
+    end)
+
+    if ns.StartMap then try(ns.StartMap) end
+    startTicker()
+    C_Timer.NewTicker(15, function() try(sweep) end)
+    C_Timer.After(3, function() try(tick, true) end)
+end
+
+-- Our saved variable, and the start without Daylight UI.
+local boot = CreateFrame("Frame")
+boot:RegisterEvent("ADDON_LOADED")
+boot:RegisterEvent("PLAYER_LOGIN")
+boot:SetScript("OnEvent", function(self, event, name)
+    if event == "ADDON_LOADED" and name == ADDON then
+        DaylightUI_GuildMapDB = type(DaylightUI_GuildMapDB) == "table" and DaylightUI_GuildMapDB or {}
+        db = DaylightUI_GuildMapDB
+        if ns.OnDBReady then try(ns.OnDBReady) end
+    elseif event == "PLAYER_LOGIN" then
+        self:UnregisterAllEvents()
+        if not ns.API then try(ns.Start) end
+    end
+end)
