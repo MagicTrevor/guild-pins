@@ -57,35 +57,58 @@ function Look.Snap(frame, point, rel, relPoint, x, y)
     frame:SetPoint(point, rel, relPoint, x + dx, y + dy)
 end
 
--- The font for counts in badges and stacks. The game's text font (Friz
--- Quadrata) has old-style digits: its "1" looks like an "I" and sits low.
--- The game's own number font (Arial Narrow) has plain, even digits.
-local NUMBER_FONT = "Fonts\\ARIALN.TTF"
-function Look.NumberFont()
-    return API and API.Font() or NUMBER_FONT
+-- A count in a badge or a stack: digits from Media/digits.tga (made by
+-- tools/make_digits.py), not a font. The game never tells an addon where a
+-- font draws a digit's ink, only its text box, so font digits need hand
+-- offsets per font and size. In the image each glyph's ink is centered in
+-- its cell, so a count is centered by plain math, at any size.
+local Count = {}
+local D = ns.Digits
+
+function Look.Count(parent)
+    local c = setmetatable({ parent = parent, tex = {} }, { __index = Count })
+    for i = 1, 2 do
+        local t = parent:CreateTexture(nil, "OVERLAY")
+        t:SetTexture(D.file)
+        t:SetSnapToPixelGrid(false)    -- placed to a fraction of a pixel, like the circles
+        t:SetTexelSnappingBias(0)
+        t:Hide()
+        c.tex[i] = t
+    end
+    return c
 end
 
--- Puts a count in the middle of a frame. A font string's box is not the
--- digits' ink: there is room below the baseline that digits never use, and
--- a "1" is drawn left of its box's middle. So the text moves by a share of
--- its size: "down" and "right" for every count, and "one" more to the right
--- for a lone 1. Offsets keep their fractions: whole pixels are too coarse
--- for counts 8 to 12 pixels high.
--- The game can't measure ink, so the shares were tuned in game on the
--- sample badges and measured from screenshots.
-Look.Nudge = {
-    daylight = { down = -0.03, right = 0.05, one = 0.00 }, -- Daylight UI's fonts (measured from screenshots)
-    plain    = { down = 0.03, right = 0.08, one = -0.04 },  -- Arial Narrow (tuned in game, measured from screenshots)
-}
+-- text: "1" to "9", or "9+". height: the digits' height in the parent's
+-- units. r, g, b: the digits' color (the outline stays dark).
+function Count:Set(text, height, r, g, b)
+    local cell = height / D.height
+    local n = math.min(#text, 2)
+    -- Two glyphs share the middle; their outlines touch a little.
+    local overlap = 0.06 * cell
+    local total = -overlap * (n - 1)
+    for i = 1, n do total = total + D.width[text:sub(i, i)] * cell end
+    local x = -total / 2
+    for i = 1, 2 do
+        local t = self.tex[i]
+        if i <= n then
+            local ch = text:sub(i, i)
+            local w = D.width[ch] * cell
+            local index = D.order:find(ch, 1, true) - 1
+            t:SetTexCoord(index / D.cells, (index + 1) / D.cells, 0, 1)
+            t:SetSize(cell, cell)
+            t:ClearAllPoints()
+            t:SetPoint("CENTER", self.parent, "CENTER", x + w / 2, 0)
+            t:SetVertexColor(r, g, b)
+            t:Show()
+            x = x + w - overlap
+        else
+            t:Hide()
+        end
+    end
+end
 
-function Look.CenterCount(fs, frame, fontSize, text)
-    fs:SetFont(Look.NumberFont(), fontSize, "OUTLINE")
-    local n = API and Look.Nudge.daylight or Look.Nudge.plain
-    local dx = fontSize * (n.right + (text == "1" and n.one or 0))
-    local dy = -fontSize * n.down
-    fs:ClearAllPoints()
-    fs:SetPoint("CENTER", frame, "CENTER", dx, dy)
-    fs:SetText(text)
+function Count:Hide()
+    for _, t in ipairs(self.tex) do t:Hide() end
 end
 
 function Look.Accent()
@@ -259,10 +282,7 @@ function Look.Badge(parent)
     b.fill:SetPoint("CENTER")
     Look.Round(b, b.fill)
 
-    -- No shadow: its 1 px offset pulls a small number down and to the right.
-    b.count = Look.Text(b, "small", "CENTER")
-    b.count:SetShadowOffset(0, 0)
-    b.count:SetWordWrap(false)
+    b.count = Look.Count(b)
 
     for k, v in pairs(Badge) do b[k] = v end
     return b
@@ -288,7 +308,5 @@ function Badge:Paint(n, size, hover)
 
     -- At most two characters, so the number always fits inside the ring.
     local text = n > 9 and "9+" or tostring(n)
-    local fontSize = math.floor(size * (#text > 1 and 0.42 or 0.55) + 0.5)
-    Look.CenterCount(self.count, self, fontSize, text)
-    self.count:SetTextColor(C.VALUE[1], C.VALUE[2], C.VALUE[3])
+    self.count:Set(text, size * (#text > 1 and 0.42 or 0.5), C.VALUE[1], C.VALUE[2], C.VALUE[3])
 end

@@ -7,3 +7,4 @@ ignore:
   - spec
   - .busted
   - docs
+  - tools

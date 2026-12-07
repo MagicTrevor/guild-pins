@@ -257,8 +257,7 @@ function Pin:OnLoad()
     self.body = CreateFrame("Frame", nil, self)
     self.look = Look.Dot(self.body)
 
-    self.count = Look.Text(self.body, "tiny", "CENTER")
-    self.count:SetShadowOffset(0, 0)
+    self.count = Look.Count(self.body)
 
     self.label = Look.Text(self, "tiny", "CENTER")
     self.label:SetPoint("BOTTOM", self, "TOP", 0, 2)
@@ -295,9 +294,7 @@ function Pin:Paint()
     end
     if n > 1 then
         local text = n > 9 and "9+" or tostring(n)
-        Look.CenterCount(self.count, self.body, math.max(8, math.floor(size * (#text > 1 and 0.48 or 0.6) + 0.5)), text)
-        self.count:SetTextColor(C.VALUE[1], C.VALUE[2], C.VALUE[3])
-        self.count:Show()
+        self.count:Set(text, size * (#text > 1 and 0.42 or 0.5), C.VALUE[1], C.VALUE[2], C.VALUE[3])
     else
         self.count:Hide()
     end

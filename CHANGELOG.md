@@ -8,7 +8,7 @@ Versions follow [semantic versioning](https://semver.org/). From 1.0 on, the mes
 - The zone map note's corner is a setting (default top left), to keep clear of the map's own buttons and other addons' map text.
 - The zone map note slides clear of the map's own buttons (the quest log toggle, the coordinates, the floor menu, the tracking buttons) in whichever corner it sits.
 - Less memory churn: the zone list holds plain numbers, and incoming messages, minimap position caches and world map redraws reuse their tables.
-- Counts in badges and stacks use the game's number font without Daylight UI, so they sit in the middle; the plain note panel gets a faint edge.
+- Counts in badges and stacks are drawn from a small digit image instead of a font, each digit centered by construction, so they sit in the middle at any size, font or UI scale. Badges and dots line up on whole screen pixels. The plain note panel gets a faint edge.
 - A logo: the addon's icon in the AddOns list and in front of its chat lines.
 - Dot styles: round, square or diamond; dark, light or no edge; class colors or one accent color; opacity; fading on or off.
 - Overlapping dots become one stack with the count in it; click for a menu per guildmate.

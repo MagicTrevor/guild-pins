@@ -191,6 +191,7 @@ busted        # tests for Logic.lua, in spec/
 | `Look.lua` | Fonts, colors and shapes, from Daylight UI or the plain look. |
 | `Options.lua` | Both settings pages. |
 | `Locales.lua` | Translations. |
+| `Digits.lua`, `Media/digits.tga` | The digits for counts, made by `tools/make_digits.py`. |
 
 The message format between clients is in [PROTOCOL.md](PROTOCOL.md); from 1.0 on it only grows at the end. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
@@ -200,7 +201,7 @@ Every text goes through `Locales.lua`, keyed by its English. Add a block for you
 
 ## Credits
 
-Written by MagicTrevor with Claude (Anthropic), using Claude Code. The logo and banner (`docs/`, `Media/icon.tga`) are original art made for Guild Pins, under the same MIT license as the code. Commits Claude worked on carry a `Co-Authored-By` line.
+Written by MagicTrevor with Claude (Anthropic), using Claude Code. The logo and banner (`docs/`, `Media/icon.tga`) are original art made for Guild Pins, under the same MIT license as the code. The digits in counts are drawn from [Inter](https://rsms.me/inter/) by Rasmus Andersson, under the SIL Open Font License 1.1. Commits Claude worked on carry a `Co-Authored-By` line.
 
 ## License
 
