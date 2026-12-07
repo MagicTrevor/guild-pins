@@ -37,18 +37,7 @@ end
 -- The dots.
 ------------------------------------------------------------------------
 local function onEnter(self)
-    local m, C = self.member, Look.Colors()
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    local r, g, b = Look.ClassColor(m.class)
-    GameTooltip:AddDoubleLine(m.name, m.level and tostring(m.level) or "", r, g, b,
-        C.LABEL[1], C.LABEL[2], C.LABEL[3])
-    local when = m.sample and "Sample" or (function()
-        local ago = math.floor(GetTime() - m.seen)
-        return ago < 10 and "now" or (ago .. "s ago")
-    end)()
-    GameTooltip:AddDoubleLine(string.format("%d yards", self.yards or 0), when,
-        C.TEXT[1], C.TEXT[2], C.TEXT[3], C.OFF[1], C.OFF[2], C.OFF[3])
-    GameTooltip:Show()
+    ns.DotTooltip(self, { self.member }, string.format("%d yards", self.yards or 0))
 end
 
 local function getPin(i)
@@ -68,7 +57,7 @@ local function getPin(i)
     p:SetScript("OnEnter", function(self) try(onEnter, self) end)
     p:SetScript("OnLeave", function() GameTooltip:Hide() end)
     p:SetScript("OnMouseUp", function(self, button)
-        if self.member then try(ns.DotClick, self, self.member, button) end
+        if self.member then try(ns.DotClick, self, { self.member }, button) end
     end)
     pins[i] = p
     return p
@@ -132,11 +121,11 @@ local function update()
         p:ClearAllPoints()
         p:SetPoint("CENTER", Minimap, "CENTER", right * scale, up * scale)
         -- The look only changes with the guildmate, their class or the size.
-        if p.size ~= size or p.class ~= m.class or not p.painted then
-            p.size, p.class, p.painted = size, m.class, true
+        if p.size ~= size or p.class ~= m.class or p.dead ~= m.dead or not p.painted then
+            p.size, p.class, p.dead, p.painted = size, m.class, m.dead, true
             p:SetSize(size, size)
             p.edge:SetColorTexture(0, 0, 0, 0.85)
-            p.dot:SetColorTexture(Look.ClassColor(m.class))
+            p.dot:SetColorTexture(ns.DotColor(m))
         end
         p:SetAlpha(ns.Freshness(m))
         p:Show()

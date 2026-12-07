@@ -144,3 +144,24 @@ describe("minimap placement", function()
         assert.is_false(Logic.Inside(101, 0, 100, false))
     end)
 end)
+
+describe("stacks", function()
+    local function pt(x, y) return { sx = x, sy = y } end
+
+    it("keeps apart dots that don't touch", function()
+        local stacks = Logic.Stack({ pt(0, 0), pt(20, 0), pt(0, 20) }, 15)
+        assert.are.equal(3, #stacks)
+    end)
+
+    it("joins dots that would overlap", function()
+        local a, b, c = pt(0, 0), pt(5, 5), pt(100, 100)
+        local stacks = Logic.Stack({ a, b, c }, 15)
+        assert.are.equal(2, #stacks)
+        assert.are.same({ a, b }, stacks[1])
+    end)
+
+    it("doesn't chain a line of dots into one stack", function()
+        local stacks = Logic.Stack({ pt(0, 0), pt(10, 0), pt(20, 0), pt(30, 0) }, 15)
+        assert.are.equal(2, #stacks)
+    end)
+end)

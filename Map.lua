@@ -80,8 +80,12 @@ local function zoneTooltip(owner, g)
     local C = Look.Colors()
 
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    local info = C_Map.GetMapInfo(g.mapID)
-    GameTooltip:AddDoubleLine(info and info.name or UNKNOWN, #g.list .. " online",
+    local title = g.title
+    if not title then
+        local info = C_Map.GetMapInfo(g.mapID)
+        title = info and info.name or UNKNOWN
+    end
+    GameTooltip:AddDoubleLine(title, #g.list .. " online",
         C.VALUE[1], C.VALUE[2], C.VALUE[3], C.LABEL[1], C.LABEL[2], C.LABEL[3])
 
     for i, p in ipairs(g.list) do
@@ -116,6 +120,7 @@ end
 
 ------------------------------------------------------------------------
 -- What a click on a dot does: left whispers, right opens a small menu.
+-- On a stack of dots, either click opens the menu, one entry per guildmate.
 ------------------------------------------------------------------------
 local function whisper(m)
     if ChatFrameUtil and ChatFrameUtil.SendTell then
@@ -137,32 +142,101 @@ local function setWaypoint(m)
     end
 end
 
-local function dotMenu(owner, m)
-    if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
-    MenuUtil.CreateContextMenu(owner, function(_, root)
-        root:CreateTitle(m.name)
-        root:CreateButton(WHISPER or "Whisper", function() whisper(m) end)
-        if C_PartyInfo and C_PartyInfo.InviteUnit then
-            root:CreateButton(INVITE or "Invite", function() C_PartyInfo.InviteUnit(m.full) end)
-        end
-        if canWaypoint(m) then
-            root:CreateButton("Set map pin here", function() setWaypoint(m) end)
-        end
-    end)
-end
-ns.DotClick = function(owner, m, button)
-    if m.sample or not m.full then return end
-    if button == "RightButton" then
-        dotMenu(owner, m)
-    else
-        whisper(m)
+-- The actions for one guildmate, under a menu entry (the menu itself or a
+-- guildmate's submenu).
+local function addActions(entry, m)
+    entry:CreateButton(WHISPER or "Whisper", function() whisper(m) end)
+    if C_PartyInfo and C_PartyInfo.InviteUnit then
+        entry:CreateButton(INVITE or "Invite", function() C_PartyInfo.InviteUnit(m.full) end)
+    end
+    if canWaypoint(m) then
+        entry:CreateButton("Set map pin here", function() setWaypoint(m) end)
     end
 end
 
+local function real(list)
+    local out = {}
+    for _, m in ipairs(list) do
+        if not m.sample and m.full then out[#out + 1] = m end
+    end
+    return out
+end
+
+local function dotMenu(owner, list)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+    MenuUtil.CreateContextMenu(owner, function(_, root)
+        if #list == 1 then
+            root:CreateTitle(list[1].name)
+            addActions(root, list[1])
+        else
+            for _, m in ipairs(list) do addActions(root:CreateButton(m.name), m) end
+        end
+    end)
+end
+
+-- list: the guildmates under the click (one dot, or a stack).
+function ns.DotClick(owner, list, button)
+    list = real(list)
+    if #list == 0 then return end
+    if button == "RightButton" or #list > 1 then
+        dotMenu(owner, list)
+    else
+        whisper(list[1])
+    end
+end
+
+-- "now", "40s ago" or "Sample".
+local function heard(m)
+    if m.sample then return "Sample" end
+    local ago = math.floor(GetTime() - m.seen)
+    return ago < 10 and "now" or (ago .. "s ago")
+end
+
+local DEAD_COLOR = { 0.45, 0.45, 0.45 }
+
+-- The tooltip for one dot or a stack of them.
+function ns.DotTooltip(owner, list, extra)
+    local C = Look.Colors()
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    if #list == 1 then
+        local m = list[1]
+        local r, g, b = Look.ClassColor(m.class)
+        GameTooltip:AddDoubleLine(m.name, m.level and tostring(m.level) or "",
+            r, g, b, C.LABEL[1], C.LABEL[2], C.LABEL[3])
+        local info = C_Map.GetMapInfo(m.mapID)
+        local where = info and info.name or UNKNOWN
+        if extra then where = extra end
+        GameTooltip:AddDoubleLine(where, heard(m), C.TEXT[1], C.TEXT[2], C.TEXT[3], C.OFF[1], C.OFF[2], C.OFF[3])
+        if m.dead then GameTooltip:AddLine(DEAD or "Dead", C.BAD[1], C.BAD[2], C.BAD[3]) end
+        if not m.sample then
+            GameTooltip:AddLine("Click: whisper.  Right-click: menu.", C.OFF[1], C.OFF[2], C.OFF[3])
+        end
+    else
+        GameTooltip:AddLine(#list .. " guildmates here", C.VALUE[1], C.VALUE[2], C.VALUE[3])
+        for _, m in ipairs(list) do
+            local r, g, b = Look.ClassColor(m.class)
+            local right = (m.level and tostring(m.level) or "")
+            if m.dead then right = Look.Hex(C.BAD) .. (DEAD or "Dead") .. "|r  " .. right end
+            GameTooltip:AddDoubleLine(m.name, right, r, g, b, C.LABEL[1], C.LABEL[2], C.LABEL[3])
+        end
+        if #real(list) > 0 then
+            GameTooltip:AddLine("Click: menu.", C.OFF[1], C.OFF[2], C.OFF[3])
+        end
+    end
+    GameTooltip:Show()
+end
+
+-- A dot's color: the class color of its guildmate, gray for the dead.
+function ns.DotColor(m)
+    if m.dead then return DEAD_COLOR[1], DEAD_COLOR[2], DEAD_COLOR[3] end
+    return Look.ClassColor(m.class)
+end
 
 ------------------------------------------------------------------------
 -- Dot: a round dot in the guildmate's class color, with a dark edge that
--- turns the accent color on hover.
+-- turns the accent color on hover. Dots that would overlap become one
+-- stack: a bigger dot with the count in it (in the color of the highest
+-- level guildmate in it).
 --
 -- Pin methods are mixed onto MapCanvasPinMixin in StartMap(), once the
 -- game's map code is loaded. The map canvas calls OnLoad itself, and calls
@@ -183,6 +257,10 @@ function Pin:OnLoad()
     self.dot:SetPoint("BOTTOMRIGHT", -2, 2)
     Look.Round(self, self.dot)
 
+    self.count = Look.Text(self, "tiny", "CENTER")
+    self.count:SetShadowOffset(0, 0)
+    self.count:SetPoint("CENTER")
+
     self.label = Look.Text(self, "tiny", "CENTER")
     self.label:SetPoint("BOTTOM", self, "TOP", 0, 2)
 end
@@ -196,9 +274,16 @@ end
 ns.Freshness = freshness
 
 function Pin:Paint()
-    local m = self.member
-    self:SetSize(opt.size, opt.size)
-    self:SetAlpha(self.hover and 1 or freshness(m))
+    local list = self.list
+    local top = list[1]
+    local n = #list
+    local size = n > 1 and opt.size + 4 or opt.size
+    self:SetSize(size, size)
+
+    -- A stack is as fresh as its freshest guildmate.
+    local alpha = 0
+    for _, m in ipairs(list) do alpha = math.max(alpha, freshness(m)) end
+    self:SetAlpha(self.hover and 1 or alpha)
 
     if self.hover then
         local r, g, b = Look.Accent()
@@ -206,23 +291,32 @@ function Pin:Paint()
     else
         self.edge:SetColorTexture(0, 0, 0, 0.85)
     end
-    self.dot:SetColorTexture(Look.ClassColor(m.class))
+    self.dot:SetColorTexture(ns.DotColor(top))
+
+    local C = Look.Colors()
+    if self.font ~= opt.font then   -- pins are pooled: set fonts only when the font changed
+        self.font = opt.font
+        Look.Refont(self.label)
+    end
+    if n > 1 then
+        self.count:SetFont(opt.font, math.max(8, math.floor(size * 0.55 + 0.5)), "OUTLINE")
+        self.count:SetText(n > 9 and "9+" or tostring(n))
+        self.count:SetTextColor(C.VALUE[1], C.VALUE[2], C.VALUE[3])
+        self.count:Show()
+    else
+        self.count:Hide()
+    end
 
     local shown = opt.names or self.hover
     self.label:SetShown(shown)
     if shown then
-        if self.font ~= opt.font then   -- pins are pooled: set the font only when it changed
-            self.font = opt.font
-            Look.Refont(self.label)
-        end
-        local C = Look.Colors()
-        self.label:SetText(m.name)
+        self.label:SetText(n > 1 and (top.name .. " +" .. (n - 1)) or top.name)
         self.label:SetTextColor(C.VALUE[1], C.VALUE[2], C.VALUE[3])
     end
 end
 
-function Pin:OnAcquired(member, x, y)
-    self.member = member
+function Pin:OnAcquired(list, x, y)
+    self.list = list
     self.hover = false
     self:SetPosition(x, y)
     self:Paint()
@@ -231,37 +325,17 @@ end
 function Pin:OnMouseEnter()
     self.hover = true
     self:Paint()
-
-    local m, C = self.member, Look.Colors()
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    local r, g, b = Look.ClassColor(m.class)
-    GameTooltip:AddDoubleLine(m.name, m.level and m.level > 0 and tostring(m.level) or "",
-        r, g, b, C.LABEL[1], C.LABEL[2], C.LABEL[3])
-
-    local info = C_Map.GetMapInfo(m.mapID)
-    local where = info and info.name or UNKNOWN
-    local when
-    if m.sample then
-        when = "Sample"
-    else
-        local ago = math.floor(GetTime() - m.seen)
-        when = ago < 10 and "now" or (ago .. "s ago")
-    end
-    GameTooltip:AddDoubleLine(where, when, C.TEXT[1], C.TEXT[2], C.TEXT[3], C.OFF[1], C.OFF[2], C.OFF[3])
-    if not m.sample then
-        GameTooltip:AddLine("Click: whisper.  Right-click: menu.", C.OFF[1], C.OFF[2], C.OFF[3])
-    end
-    GameTooltip:Show()
-end
-
-function Pin:OnMouseClickAction(button)
-    ns.DotClick(self, self.member, button)
+    ns.DotTooltip(self, self.list)
 end
 
 function Pin:OnMouseLeave()
     self.hover = false
     self:Paint()
     GameTooltip:Hide()
+end
+
+function Pin:OnMouseClickAction(button)
+    ns.DotClick(self, self.list, button)
 end
 
 ------------------------------------------------------------------------
@@ -447,6 +521,24 @@ local function zoneGroups()
     return groups
 end
 
+-- One group for several zones' badges that would overlap. Each guildmate's
+-- zone goes on the right of their tooltip line. The roster's own tables
+-- are shared with its cache, so this makes new rows.
+local function mergeGroups(stack)
+    local names, list = {}, {}
+    for i, p in ipairs(stack) do
+        local info = C_Map.GetMapInfo(p.g.mapID)
+        local zone = info and info.name or UNKNOWN
+        names[i] = zone
+        for _, row in ipairs(p.g.list) do
+            list[#list + 1] = { name = row.name, level = row.level, class = row.class, sub = row.sub or zone }
+        end
+    end
+    table.sort(list, ns.ByLevel)
+    return { mapID = stack[1].g.mapID, title = table.concat(names, ", "), list = list,
+        sample = stack[1].g.sample }
+end
+
 -- The group for the banner on a zone or dungeon map.
 local function groupHere(groups, info)
     if info.mapType == Enum.UIMapType.Zone then
@@ -473,17 +565,30 @@ local function refreshAll(self)
     readOptions()
 
     -- Exact dots. The game already draws group members.
+    -- Dots that would overlap at this zoom become one stack.
+    local canvas = map:GetCanvas()
+    local zoom = map:GetCanvasScale() or 1
+    local wide, high = canvas:GetWidth() * zoom, canvas:GetHeight() * zoom
+    local points = {}
+    local function add(m)
+        local x, y = project(m, mapID)
+        if x then points[#points + 1] = { sx = x * wide, sy = y * high, x = x, y = y, m = m } end
+    end
     for _, m in pairs(ns.members) do
-        if not ns.InMyGroup(m.name) then
-            local x, y = project(m, mapID)
-            if x then map:AcquirePin(TEMPLATE, m, x, y) end
-        end
+        if not ns.InMyGroup(m.name) then add(m) end
     end
     if ns.TestShown() then
-        for _, m in ipairs(ns.SampleDots()) do
-            local x, y = project(m, mapID)
-            if x then map:AcquirePin(TEMPLATE, m, x, y) end
+        for _, m in ipairs(ns.SampleDots()) do add(m) end
+    end
+    -- Highest level first, so each stack is drawn in its top guildmate's color.
+    table.sort(points, function(a, b) return ns.ByLevel(a.m, b.m) end)
+    for _, stack in ipairs(ns.Logic.Stack(points, opt.size * 1.15)) do
+        local list, sx, sy = {}, 0, 0
+        for i, p in ipairs(stack) do
+            list[i] = p.m
+            sx, sy = sx + p.x, sy + p.y
         end
+        map:AcquirePin(TEMPLATE, list, sx / #stack, sy / #stack)
     end
 
     if not ns.Get("zones") then showBanner(nil) return end
@@ -491,9 +596,24 @@ local function refreshAll(self)
 
     if info.mapType < Enum.UIMapType.Zone then
         showBanner(nil)
+        -- Badges of small zones side by side would overlap: those merge into
+        -- one badge, on the busiest zone's spot, that counts them all.
+        local badges = {}
         for zoneID, g in pairs(groups) do
             local x, y = zoneSpot(zoneID, mapID)
-            if x then map:AcquirePin(ZONE_TEMPLATE, g, x, y) end
+            if x then badges[#badges + 1] = { sx = x * wide, sy = y * high, x = x, y = y, g = g } end
+        end
+        table.sort(badges, function(a, b)
+            if #a.g.list ~= #b.g.list then return #a.g.list > #b.g.list end
+            return a.g.mapID < b.g.mapID
+        end)
+        for _, stack in ipairs(ns.Logic.Stack(badges, badgeSize(1) + 2)) do
+            local first = stack[1]
+            local g = first.g
+            if #stack > 1 then
+                g = mergeGroups(stack)
+            end
+            map:AcquirePin(ZONE_TEMPLATE, g, first.x, first.y)
         end
     else
         showBanner(groupHere(groups, info))
@@ -532,6 +652,11 @@ function ns.StartMap()
     -- The map hands RefreshAllData no "from OnShow" flag in this client.
     function Provider:OnShow()
         ns.RequestRoster()
+    end
+
+    -- Zooming changes which dots overlap.
+    function Provider:OnCanvasScaleChanged()
+        ns.Refresh()
     end
 
     WorldMapFrame:AddDataProvider(Provider)

@@ -113,6 +113,34 @@ function Logic.BadgeSize(dotSize, count)
 end
 
 ------------------------------------------------------------------------
+-- Stacks: dots closer than "gap" (screen units) become one.
+-- points: { { sx, sy, ... }, ... } in screen units. Returns a list of
+-- stacks, each a list of the points in it, in the order given; a point
+-- joins the first stack whose first point is near enough, so a stack
+-- never spreads further than "gap" from where it starts.
+------------------------------------------------------------------------
+function Logic.Stack(points, gap)
+    local stacks = {}
+    local gap2 = gap * gap
+    for _, p in ipairs(points) do
+        local home
+        for _, s in ipairs(stacks) do
+            local dx, dy = p.sx - s[1].sx, p.sy - s[1].sy
+            if dx * dx + dy * dy < gap2 then
+                home = s
+                break
+            end
+        end
+        if home then
+            home[#home + 1] = p
+        else
+            stacks[#stacks + 1] = { p }
+        end
+    end
+    return stacks
+end
+
+------------------------------------------------------------------------
 -- The minimap.
 ------------------------------------------------------------------------
 

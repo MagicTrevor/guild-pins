@@ -24,7 +24,7 @@ read_globals = {
     "DaylightUI",
     "C_AddOns", "C_ChatInfo", "C_Club", "C_ClassColor", "C_CreatureInfo", "C_GuildInfo",
     "C_Map", "C_Minimap", "C_PartyInfo", "C_SuperTrack", "C_Timer",
-    "ChatFrame_SendTell", "ChatFrameUtil", "CreateFrame", "CreateFromMixins", "CreateVector2D",
+    "ChatFrame_SendTell", "DEAD", "ChatFrameUtil", "CreateFrame", "CreateFromMixins", "CreateVector2D",
     "Enum", "GameTooltip", "GetCVarBool", "GetGuildRosterInfo", "GetMinimapShape",
     "GetNormalizedRealmName", "GetNumGuildMembers", "GetPlayerFacing", "GetTime", "INVITE",
     "IsInGuild", "IsInInstance", "IsLoggedIn", "MapCanvasDataProviderMixin", "MapCanvasPinMixin",
