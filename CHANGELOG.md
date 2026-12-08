@@ -4,27 +4,39 @@ Versions follow [semantic versioning](https://semver.org/). From 1.0 on, the mes
 
 ## 0.4.0 (2026-12-08)
 
-- Tooltips color guildmate names by class and levels by difficulty relative to you, on the world map, zone badges and minimap.
-- Your own dot no longer shows: names are matched without the realm, which this client writes after a space ("Name Realm"). Guildmates who share their spot are no longer also counted in zone badges.
-- The addon folder is now `GuildPins` (was `DaylightUI_GuildPins`): it runs on its own, and Daylight UI is optional. Delete the old folder when updating; settings start from defaults once.
-- Zone badges are smaller and a little see-through, so the zone names and levels under them stay readable.
-- The zone map note's corner is a setting (default top left), to keep clear of the map's own buttons and other addons' map text.
-- The zone map note slides clear of the map's own buttons (the quest log toggle, the coordinates, the floor menu, the tracking buttons) in whichever corner it sits.
-- Less memory churn: the zone list holds plain numbers, and incoming messages, minimap position caches and world map redraws reuse their tables.
-- Counts in badges and stacks are drawn from a small digit image instead of a font, each digit centered by construction, so they sit in the middle at any size, font or UI scale. Badges and dots line up on whole screen pixels. The plain note panel gets a faint edge.
-- A logo: the addon's icon in the AddOns list and in front of its chat lines.
-- Dot styles: round, square or diamond; dark, light or no edge; class colors or one accent color; opacity; fading on or off.
-- Overlapping dots become one stack with the count in it; click for a menu per guildmate.
-- Overlapping zone badges on continent maps merge into one.
-- Dead or ghost guildmates show as a gray dot.
-- Minimap: guildmates up to 1500 yards off the edge show as a fainter dot on it; separate minimap dot size.
-- One-time chat note that your position is shared, and how to turn it off.
-- Message format frozen at version 1, with a flags field; unknown messages are ignored and unknown maps dropped.
+> **Updating:** the addon folder is now `GuildPins` (was `DaylightUI_GuildPins`). Delete the old folder. Settings start from defaults once.
+
+### New
+
+- **Colored tooltips:** guildmate names in class colors, levels colored by difficulty relative to you, on the world map, zone badges and minimap.
+- **Dot styles:** round, square or diamond; dark, light or no edge; class colors or one accent color; opacity; fading on or off.
+- **Stacks:** overlapping dots become one dot with the count in it. Click it for a menu per guildmate.
+- **Minimap edge:** guildmates up to 1500 yards past the edge show as a fainter dot on it. The minimap has its own dot size.
+- **Dead or ghost** guildmates show as a gray dot.
+- **Zone note corner** is a setting (default top left), to keep clear of the map's own buttons and other addons' map text.
+- **Icon** in the AddOns list and in front of the addon's chat lines.
+- A one-time chat note that your position is shared, and how to turn it off.
+
+### Changed
+
+- Runs on its own; Daylight UI is optional.
+- Counts are drawn from a digit image instead of a font, so they sit centered at any size, font or UI scale. Badges and dots line up on whole screen pixels.
+- Zone badges are smaller and a little see-through, so zone names and levels under them stay readable. Overlapping badges on continent maps merge into one.
+- The zone note slides clear of the map's own buttons in whichever corner it sits. The plain note panel gets a faint edge.
+- The settings page without Daylight UI gets section headers.
+
+### Fixed
+
+- Your own dot no longer shows. This client writes a sender's realm after a space ("Name Realm"); names are now matched without the realm.
+- Guildmates who share their spot are no longer also counted in zone badges.
+
+### Under the hood
+
+- Message format frozen at version 1, with a flags field. Unknown messages are ignored and unknown maps dropped.
 - Errors go to the game's error handler (BugSack), each once per session.
 - Every text goes through a translation table (no translations yet).
-- The settings page without Daylight UI gets section headers.
-- The minimap slows to twice a second when no guildmate is near.
-- Tests for the message format, versions, stacks and minimap math (busted).
+- Less memory churn: tables are reused, and the minimap slows to twice a second when no guildmate is near.
+- Tests for the message format, versions, names, stacks and minimap math (busted).
 
 ## 0.3.0
 

@@ -1,5 +1,11 @@
 package-as: GuildPins
 
+# Release notes: the workflow cuts this version's section out of
+# CHANGELOG.md into RELEASE_NOTES.md before packaging.
+manual-changelog:
+  filename: RELEASE_NOTES.md
+  markup-type: markdown
+
 ignore:
   - .luacheckrc
   - .pkgmeta
@@ -8,3 +14,4 @@ ignore:
   - .busted
   - docs
   - tools
+  - RELEASE_NOTES.md
