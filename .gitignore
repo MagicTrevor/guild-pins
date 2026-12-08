@@ -1,0 +1,11 @@
+# Packager output
+.release/
+*.zip
+
+# WoW API type annotations for lua-language-server (tools/fetch-types.sh)
+.types
+
+# Editor / OS noise
+.vscode/*
+.idea/
+.DS_Store

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime.version": "Lua 5.1",
+  "workspace.library": [".types/wow-api/Annotations/Core", ".types/wow-api/Annotations/FrameXML"],
+  "workspace.ignoreDir": [".release", ".types", ".luarocks", "spec", "tools"],
+  "workspace.checkThirdParty": false,
+  "diagnostics.globals": ["DaylightUI", "GuildPinsDB", "GuildPinsDebug", "GuildPinsPinMixin", "GuildPinsZonePinMixin"],
+  "diagnostics.disable": ["lowercase-global", "undefined-global"],
+  "hint.enable": true
+}

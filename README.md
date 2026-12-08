@@ -182,6 +182,8 @@ luacheck .    # lint, config in .luacheckrc
 busted        # tests for Logic.lua, in spec/
 ```
 
+The GitHub check runs both on every push. For type checking in your editor, install [lua-language-server](https://luals.github.io/) and run `sh tools/fetch-types.sh` once: it fetches the WoW API annotations into `.types/`, which `.luarc.json` points at. `lua-language-server --check=.` should find no problems.
+
 | File | What it holds |
 |---|---|
 | `Logic.lua` | Pure logic with no game calls: message format, versions, stacking, minimap math. Tested. |

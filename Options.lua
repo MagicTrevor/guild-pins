@@ -92,7 +92,8 @@ if API then
     })
     local me = API.For(ADDON)
 
-    local groups, current = {}, nil
+    local groups = {}
+    local current ---@type table   -- ROWS starts with a group
     for _, row in ipairs(ROWS) do
         if row.group then
             current = { label = row.group, items = {} }

@@ -44,7 +44,7 @@ ns.DEFAULTS = {
 -- The dots' style, read from the settings at most once a second (the
 -- minimap asks 20 times a second). "version" goes up when it changes.
 ------------------------------------------------------------------------
-local style = { version = 0 }
+local style = { version = 0 } ---@type table<string, any>
 local styleRead = -math.huge
 local STYLE_KEYS = { shape = "dotShape", border = "dotBorder", color = "dotColor", alpha = "dotAlpha", fade = "fade" }
 
@@ -117,6 +117,8 @@ local try = ns.try
 ------------------------------------------------------------------------
 local db
 
+---@param key string a key of ns.DEFAULTS
+---@return any
 function ns.Get(key)
     local value
     if ns.API then

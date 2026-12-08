@@ -30,10 +30,10 @@ end
 
 -- The nearest Zone map at or above mapID.
 local function zoneOf(mapID)
-    local info = mapID and C_Map.GetMapInfo(mapID)
+    local info = mapID and C_Map.GetMapInfo(mapID) ---@type UiMapDetails?
     for _ = 1, 10 do
         if not info or info.mapType == Enum.UIMapType.Zone then break end
-        info = info.parentMapID and info.parentMapID ~= 0 and C_Map.GetMapInfo(info.parentMapID)
+        info = (info.parentMapID and info.parentMapID ~= 0) and C_Map.GetMapInfo(info.parentMapID) or nil
     end
     return info and info.mapType == Enum.UIMapType.Zone and info.mapID or nil
 end
