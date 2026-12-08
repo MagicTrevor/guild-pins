@@ -3,7 +3,7 @@ std = "lua51"
 max_line_length = 140
 files["Options.lua"] = { max_line_length = false }   -- long help strings
 files["spec/"] = { std = "+busted" }
-exclude_files = { ".release/" }
+exclude_files = { ".release/", ".lua/", ".luarocks/", ".install/" }
 ignore = {
     "212/self",   -- unused self in methods
 }
