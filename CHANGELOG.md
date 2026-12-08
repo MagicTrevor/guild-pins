@@ -2,8 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org/). From 1.0 on, the message format (PROTOCOL.md) only grows at the end, so every 1.x reads every other 1.x.
 
-## 0.4.0 (not released)
+## 0.4.0 (2026-12-08)
 
+- Tooltips color guildmate names by class and levels by difficulty relative to you, on the world map, zone badges and minimap.
+- Your own dot no longer shows: names are matched without the realm, which this client writes after a space ("Name Realm"). Guildmates who share their spot are no longer also counted in zone badges.
 - The addon folder is now `GuildPins` (was `DaylightUI_GuildPins`): it runs on its own, and Daylight UI is optional. Delete the old folder when updating; settings start from defaults once.
 - Zone badges are smaller and a little see-through, so the zone names and levels under them stay readable.
 - The zone map note's corner is a setting (default top left), to keep clear of the map's own buttons and other addons' map text.
