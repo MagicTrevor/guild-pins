@@ -174,7 +174,7 @@ local function groupChanged()
     wipe(inGroup)
 end
 
-local myFullName, myRealm
+local myRealm
 
 -- One form for every name: "Name-Realm". Addon senders always carry the
 -- realm; roster names may not, so a bare name gets my realm.
@@ -183,8 +183,17 @@ function ns.Key(name)
     return name .. "-" .. (myRealm or "")
 end
 
+-- My own messages come back to me, and I am in the roster: both are
+-- skipped. The realm can be unknown for a moment after login, so a name
+-- matching mine with any realm counts until it is known, and it is asked
+-- for again here.
+local myName
 local function isMe(name)
-    return ns.Key(name) == myFullName
+    if not myName then return false end
+    local short, realm = strsplit("-", name, 2)
+    if short ~= myName then return false end
+    if myRealm == "" then myRealm = GetNormalizedRealmName() or "" end
+    return not realm or realm == "" or myRealm == "" or realm == myRealm
 end
 ns.IsMe = isMe
 
@@ -474,8 +483,8 @@ function ns.Start()
     end
     started = true
 
+    myName = UnitName("player")
     myRealm = GetNormalizedRealmName() or ""
-    myFullName = UnitName("player") .. "-" .. myRealm
 
     C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX)
 
