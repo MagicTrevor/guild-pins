@@ -139,8 +139,8 @@ function ns.Refresh() end
 -- Guildmates we have heard from.
 -- members[key] = { name, full, mapID, x, y, class, level, version, dead,
 --                  seen, cont, world, stamp }
--- "key" (and "full") is ns.Key(name), always Name-Realm; "name" is the
--- short form. "stamp" goes up each time the position changes.
+-- "key" (and "name") is ns.Key(sender), the name without its realm; "full"
+-- is the sender as the game gave it. "stamp" goes up each time the position changes.
 ------------------------------------------------------------------------
 local members = {}
 ns.members = members
@@ -174,26 +174,21 @@ local function groupChanged()
     wipe(inGroup)
 end
 
-local myRealm
+-- A character's name without its realm. Clients write the realm after a
+-- dash ("Name-Realm") or, on some, after a space ("Name Realm"); the
+-- roster may leave it out. Character names have neither.
+ns.Short = ns.Logic.ShortName
 
--- One form for every name: "Name-Realm". Addon senders always carry the
--- realm; roster names may not, so a bare name gets my realm.
-function ns.Key(name)
-    if name:find("-", 1, true) then return name end
-    return name .. "-" .. (myRealm or "")
-end
+-- One form for every name, for matching addon senders with roster rows:
+-- the name alone. The realm is left out because the two sources don't
+-- agree on it (the roster often has none); a guild sharing a name between
+-- two connected realms is rare enough to accept.
+ns.Key = ns.Short
 
--- My own messages come back to me, and I am in the roster: both are
--- skipped. The realm can be unknown for a moment after login, so a name
--- matching mine with any realm counts until it is known, and it is asked
--- for again here.
+-- My own messages come back to me, and I am in the roster: both are skipped.
 local myName
 local function isMe(name)
-    if not myName then return false end
-    local short, realm = strsplit("-", name, 2)
-    if short ~= myName then return false end
-    if myRealm == "" then myRealm = GetNormalizedRealmName() or "" end
-    return not realm or realm == "" or myRealm == "" or realm == myRealm
+    return myName ~= nil and ns.Short(name) == myName
 end
 ns.IsMe = isMe
 
@@ -343,7 +338,8 @@ local function onMessage(prefix, text, channel, sender)
 
     local m = members[key]
     if not m then
-        m = { name = Ambiguate(sender, "none"), full = key, stamp = 0 }
+        -- "full" is the sender as the game gave it, for whispers and invites.
+        m = { name = key, full = sender, stamp = 0 }
         members[key] = m
         noteVersion(version)
         ns.RosterChanged()       -- they leave the zone counts
@@ -483,8 +479,7 @@ function ns.Start()
     end
     started = true
 
-    myName = UnitName("player")
-    myRealm = GetNormalizedRealmName() or ""
+    myName = ns.Short(UnitName("player"))
 
     C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX)
 

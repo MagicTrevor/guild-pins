@@ -161,8 +161,8 @@ local function readRoster()
     local index = zoneIndex or partialIndex
     eachOnline(function(name, level, class, zone)
         if not zone or zone == "" or issecret(name) or issecret(zone) then return end
-        local short = Ambiguate(name, "none")
-        if ns.IsMe(name) or ns.members[ns.Key(name)] or ns.InMyGroup(short) then return end
+        local short = ns.Short(name)
+        if ns.IsMe(name) or ns.members[short] or ns.InMyGroup(short) then return end
         local z = index[zone]   -- the zone's map; negative for a place under it
         if not z then
             unmatched[#unmatched + 1] = { name = short, level = level, class = class, sub = zone }

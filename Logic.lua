@@ -78,6 +78,16 @@ function Logic.Parse(text, out)
 end
 
 ------------------------------------------------------------------------
+-- Names.
+------------------------------------------------------------------------
+
+-- A character's name without its realm: clients write the realm after a
+-- dash ("Name-Realm") or, on some, after a space ("Name Realm").
+function Logic.ShortName(name)
+    return name:match("^[^%s%-]+") or name
+end
+
+------------------------------------------------------------------------
 -- Versions: "1.2.3", missing parts count as 0, anything after is ignored.
 ------------------------------------------------------------------------
 local function versionParts(v)
