@@ -215,6 +215,8 @@ Every text goes through `Locales.lua`, keyed by its English. Add a block for you
 
 Written by MagicTrevor with Claude (Anthropic), using Claude Code. The logo and banner (`docs/`, `Media/icon.tga`) are original art made for Guild Pins, under the same MIT license as the code. The digits in counts are drawn from [Inter](https://rsms.me/inter/) by Rasmus Andersson, under the SIL Open Font License 1.1. Commits Claude worked on carry a `Co-Authored-By` line.
 
+Guild Pins reads the guild position messages of [Guildon: Map & Members](https://github.com/WoW-Forever-Addons/guildon) by DonCoohd and of [OpenMap](https://github.com/openmap-world/openmap) by the OpenMap contributors, and can send OpenMap's. Both are MIT licensed. No code is taken from either: their message formats were learned from their source to write Guild Pins' own readers (`Sources.lua`). Guild Pins is not made by or connected with either project.
+
 ## License
 
 [MIT](LICENSE).
