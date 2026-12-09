@@ -38,6 +38,7 @@ ns.DEFAULTS = {
     dotAlpha  = 1,        -- 0.4 to 1
     fade      = true,     -- fade dots whose news is getting old
     others    = true,     -- read other guild map addons' messages (Sources.lua)
+    shareOpenMap = false, -- also send my position in OpenMap's format
 }
 
 ------------------------------------------------------------------------
@@ -204,10 +205,39 @@ local last = { mapID = nil, x = 0, y = 0, t = 0 }
 -- True when the game took the message. A throttled or refused one is
 -- retried on the next tick instead of waiting for the heartbeat.
 local SUCCESS = Enum.SendAddonMessageResult and Enum.SendAddonMessageResult.Success or 0
-local function send(text)
+local function sendAs(prefix, text)
     if not IsInGuild() then return false end
-    local ok, result = pcall(C_ChatInfo.SendAddonMessage, ns.PREFIX, text, "GUILD")
+    local ok, result = pcall(C_ChatInfo.SendAddonMessage, prefix, text, "GUILD")
     return ok and (result == nil or result == true or result == SUCCESS)
+end
+local function send(text) return sendAs(ns.PREFIX, text) end
+
+-- Other addons' formats spoken as well (Sources.lua: a source with
+-- "share"), each while its setting is on. spoken[source] = time of the
+-- last position sent in it, or nil when its users have no dot of mine.
+local spoken = {}
+
+local function speakLeave(all)
+    for source, _ in pairs(spoken) do
+        if all or not ns.Get(source.share) then
+            if sendAs(source.prefix, source.leave) then spoken[source] = nil end
+        end
+    end
+end
+
+local function speak(mapID, x, y, class, level, force)
+    local now = GetTime()
+    for _, source in ipairs(ns.Sources.list) do
+        if source.share and ns.Get(source.share) then
+            local t = spoken[source]
+            if force or not t or now - t >= source.gap then
+                if sendAs(source.prefix, source.format(mapID, x, y, class, level)) then
+                    spoken[source] = now
+                end
+            end
+        end
+    end
+    speakLeave(false)   -- a format just turned off
 end
 
 function ns.MyPosition()
@@ -225,6 +255,7 @@ local function sendLeave()
     if last.mapID and send(Logic.FormatLeave()) then
         last.mapID = nil
     end
+    speakLeave(true)
 end
 
 -- Why my position is not shared right now, or nil when it is.
@@ -253,10 +284,12 @@ local function tick(force)
     if not (force or changed or now - last.t >= HEARTBEAT) then return end
 
     local _, class = UnitClass("player")
-    local text = Logic.FormatPosition(mapID, x, y, class, UnitLevel("player"), ns.VERSION, { dead = dead })
+    local level = UnitLevel("player")
+    local text = Logic.FormatPosition(mapID, x, y, class, level, ns.VERSION, { dead = dead })
     if send(text) then
         last.mapID, last.x, last.y, last.t, last.dead = mapID, x, y, now, dead
     end
+    speak(mapID, x, y, class, level, force)
 end
 
 -- A zone change, a loading screen and a level often come together: one
@@ -405,7 +438,7 @@ function ns.OnSettingChanged(key)
     ns.Style(true)
     ns.Settings(true)
     if key == "interval" then startTicker() end
-    if key == "share" or key == "afk" or key == "pvp" then try(tick, true) end
+    if key == "share" or key == "afk" or key == "pvp" or key == "shareOpenMap" then try(tick, true) end
     -- A source turned off: its dots go now, not when they go stale.
     local dropped = false
     for k, m in pairs(members) do

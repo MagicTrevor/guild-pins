@@ -83,6 +83,23 @@ describe("OpenMap messages", function()
         assert.are.equal("L", (parse("L0")))
     end)
 
+    it("writes positions the way OpenMap does, and reads them back", function()
+        local om = Sources.openmap
+        local text = om.format(1429, 0.41234, 0.6, "MAGE", 42)
+        assert.are.equal("L1\t1429\t0.4123\t0.6000\tMAGE\t42", text)
+        local kind, p = parse(text)
+        assert.are.equal("P", kind)
+        assert.are.same({ mapID = 1429, x = 0.4123, y = 0.6, class = "MAGE", level = 42, dead = false }, p)
+        assert.are.equal("L1\t1429\t0.5000\t0.5000\t\t0", om.format(1429, 0.5, 0.5, nil, nil))
+        assert.are.equal("L", (parse(om.leave)))
+        assert.are.equal("shareOpenMap", om.share)
+    end)
+
+    it("is the only other source Guild Pins speaks", function()
+        assert.is_nil(Sources.guildon.format)
+        assert.is_nil(Sources.native.share)
+    end)
+
     it("ignores hellos, versions and junk", function()
         for _, text in ipairs({ "H1", "H2\t0.9.0\tforever", "V1\t0.9.0\tforever", "L1\t1429\t1.5\t0.2\tMAGE\t1",
             "L1\t0\t0.1\t0.2\tMAGE\t1", "L1 1429 0.1 0.2 MAGE 1", "L1\t1429\t0.1", "" }) do

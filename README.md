@@ -93,6 +93,7 @@ Without Daylight UI: **Options > AddOns > Guild Pins**. With Daylight UI: its op
 | | Update every (seconds between position checks) | 5 s |
 | | Stop while AFK | On |
 | | Stop while flagged for PvP | Off |
+| | Also share with OpenMap users | Off |
 | World map | Show guildmates | On |
 | | Show users of other guild map addons (Guildon, OpenMap) | On |
 | | Show everyone else by zone | On |
@@ -128,6 +129,8 @@ While "Share my location" is on, guildmates who run Guild Pins receive, every fe
 - your class, level, and whether you are dead;
 - your Guild Pins version.
 
+With "Also share with OpenMap users" on (off by default), the same position, class and level also go out in OpenMap's format, at most every 10 seconds, so guildmates who use OpenMap see you too.
+
 That's all: no chat, no target, no gear, no group. It goes only to your guild, over the game's hidden addon channel. Nothing is sent from dungeons, raids, or (by default) while you are AFK. Turning sharing off, entering an instance or logging out takes your dot off their maps at once.
 
 The zone counts for guildmates without Guild Pins come from the guild roster, which every guild member can already see in the guild window.
@@ -138,7 +141,7 @@ The zone counts for guildmates without Guild Pins come from the guild roster, wh
 Exact spots only come from guildmates who run Guild Pins. Everyone else online shows in the zone counts. Group members are left to the game's own icons.
 
 **Which guildmates without Guild Pins show as dots?**
-Those who share their spot with Guildon or OpenMap. Guild Pins reads those addons' position messages and never sends in their format, so they don't see you unless you share with their addon too. OpenMap users show once they turn on its "Share where you are". Guildon shares a position only while another Guildon user is looking at a map near it, so Guildon users come and go. Their tooltip says "Seen through Guildon" or "Seen through OpenMap". Turn off "Show users of other guild map addons" to hide them.
+Those who share their spot with Guildon or OpenMap. Guild Pins reads those addons' position messages. It never sends in Guildon's format, so Guildon users don't see you. Turn on "Also share with OpenMap users" (under Sharing) and OpenMap users see you on their map. OpenMap users show once they turn on its "Share where you are". Guildon shares a position only while another Guildon user is looking at a map near it, so Guildon users come and go. Their tooltip says "Seen through Guildon" or "Seen through OpenMap". Turn off "Show users of other guild map addons" to hide them.
 
 **Can I see my guildmates without sharing my own location?**
 Yes. Turn off "Share my location"; you still see everyone who shares.

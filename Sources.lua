@@ -15,6 +15,11 @@
 --   setting   a setting that turns it off (nil: always on)
 --   parse(text, out)  "P", out (mapID, x, y, class, level, version, dead),
 --             "L" (take the dot off), "Q" (who is where?), or nil (ignore)
+-- A source Guild Pins also speaks, when the player turns it on, has:
+--   share     the setting that turns sending on
+--   gap       fewest seconds between two positions sent in its format
+--   format(mapID, x, y, class, level)  a position in its format
+--   leave     the message that takes the dot off
 
 local _, ns = ...
 local Logic = ns.Logic
@@ -97,8 +102,17 @@ local function parseOpenMap(text, out)
     return "P", out
 end
 
+-- As OpenMap writes it (Friends.lua): no dead flag, and level 0 when unknown.
+local function formatOpenMap(mapID, x, y, class, level)
+    return ("L1\t%d\t%.4f\t%.4f\t%s\t%d"):format(mapID, x, y,
+        type(class) == "string" and class:match("^%u+$") or "", tonumber(level) or 0)
+end
+
 Sources.Add {
     id = "openmap", name = "OpenMap", prefix = "OpenMapLoc",
     channels = GUILD, stale = 150, rank = 2, setting = "others",
     parse = parseOpenMap,
+    -- OpenMap sends every 10 seconds at most and drops a dot after 150;
+    -- Guild Pins' 30 second heartbeat keeps it.
+    share = "shareOpenMap", gap = 10, format = formatOpenMap, leave = "L0",
 }

@@ -7,6 +7,7 @@ Versions follow [semantic versioning](https://semver.org/). From 1.0 on, the mes
 ### New
 
 - **Guildon and OpenMap users show too:** guildmates who share their spot with Guildon: Map & Members or OpenMap instead of Guild Pins appear as dots, read from those addons' own messages. Neither addon is needed, and Guild Pins sends nothing in their formats. Guildon shares only while one of its users is looking, so its users come and go. Their tooltip says "Seen through Guildon" or "Seen through OpenMap". A setting turns it off.
+- **Share with OpenMap users** (off by default): your position also goes out in OpenMap's format, so guildmates who use OpenMap see you on its map. OpenMap's guild messages are not a published format, so a later OpenMap version may stop reading them.
 
 ### Fixed
 
