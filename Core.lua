@@ -165,7 +165,8 @@ local inGroup = {}
 function ns.InMyGroup(name)
     local v = inGroup[name]
     if v == nil then
-        v = (UnitInParty(name) or UnitInRaid(name)) and true or false
+        local unitName = ns.Logic.FirstName(name)   -- unit names have no surname
+        v = (UnitInParty(unitName) or UnitInRaid(unitName)) and true or false
         inGroup[name] = v
     end
     return v
@@ -175,21 +176,23 @@ local function groupChanged()
     wipe(inGroup)
 end
 
--- A character's name without its realm. Clients write the realm after a
--- dash ("Name-Realm") or, on some, after a space ("Name Realm"); the
--- roster may leave it out. Character names have neither.
+-- A character's name as shown, without a realm: "First Surname" on
+-- WoW Forever (Logic.lua). The roster often has no realm.
 ns.Short = ns.Logic.ShortName
 
--- One form for every name, for matching addon senders with roster rows:
--- the name alone. The realm is left out because the two sources don't
--- agree on it (the roster often has none); a guild sharing a name between
--- two connected realms is rare enough to accept.
+-- One form for every name, for matching addon senders with roster rows.
+-- The realm is left out because the two sources don't agree on it; a
+-- guild sharing a name between two connected realms is rare enough to accept.
 ns.Key = ns.Short
 
 -- My own messages come back to me, and I am in the roster: both are skipped.
-local myName
+-- "First Surname", from UnitName's two values; the first name alone also
+-- counts, for a client that gives no surname.
+local myName, myFirst
 local function isMe(name)
-    return myName ~= nil and ns.Short(name) == myName
+    if not myFirst then return false end
+    local short = ns.Short(name)
+    return short == myName or short == myFirst
 end
 ns.IsMe = isMe
 
@@ -500,7 +503,9 @@ function ns.Start()
     end
     started = true
 
-    myName = ns.Short(UnitName("player"))
+    local first, second = UnitName("player")
+    myFirst = first
+    myName = (second and second ~= "") and (first .. " " .. second) or first
 
     for _, source in ipairs(ns.Sources.list) do
         C_ChatInfo.RegisterAddonMessagePrefix(source.prefix)

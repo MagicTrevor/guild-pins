@@ -81,9 +81,20 @@ end
 -- Names.
 ------------------------------------------------------------------------
 
--- A character's name without its realm: clients write the realm after a
--- dash ("Name-Realm") or, on some, after a space ("Name Realm").
+-- WoW Forever has surnames. Addon message senders and the guild roster
+-- give "First Surname" (a whisper needs both), while UnitName gives the
+-- first name, with the surname where other clients give the realm. Other
+-- clients write a realm after a dash ("Name-Realm").
+
+-- A character's name as shown and matched: "First Surname", without any
+-- "-Realm".
 function Logic.ShortName(name)
+    local short = name:match("^[^%-]+") or name
+    return (short:gsub("%s+$", ""))
+end
+
+-- The first name alone, as UnitName and the group's unit names give it.
+function Logic.FirstName(name)
     return name:match("^[^%s%-]+") or name
 end
 
