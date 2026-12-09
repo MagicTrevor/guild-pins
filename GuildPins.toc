@@ -11,6 +11,7 @@
 
 Locales.lua
 Logic.lua
+Sources.lua
 Digits.lua
 Look.lua
 Core.lua

@@ -228,6 +228,9 @@ function ns.DotTooltip(owner, list, extra)
         if extra then where = extra end
         GameTooltip:AddDoubleLine(where, heard(m), C.TEXT[1], C.TEXT[2], C.TEXT[3], C.OFF[1], C.OFF[2], C.OFF[3])
         if m.dead then GameTooltip:AddLine(DEAD or L["Dead"], C.BAD[1], C.BAD[2], C.BAD[3]) end
+        if m.source and m.source ~= ns.Sources.native then
+            GameTooltip:AddLine(string.format(L["Seen through %s"], m.source.name), C.OFF[1], C.OFF[2], C.OFF[3])
+        end
         if not m.sample then
             GameTooltip:AddLine(L["Click: whisper.  Right-click: menu."], C.OFF[1], C.OFF[2], C.OFF[3])
         end
@@ -280,11 +283,11 @@ function Pin:OnLoad()
     self.label:SetPoint("BOTTOM", self, "TOP", 0, 2)
 end
 
--- Dots fade once news gets old: full until 45 seconds, then down to 35%
--- when they go away (90 seconds).
+-- Dots fade once news gets old: full until halfway to going away, then
+-- down to 35% (Logic.Freshness).
 local function freshness(m)
     if m.sample or not ns.Style().fade then return 1 end
-    return ns.Logic.Freshness(GetTime() - m.seen)
+    return ns.Logic.Freshness(GetTime() - m.seen, m.source and m.source.stale)
 end
 ns.Freshness = freshness
 

@@ -92,6 +92,10 @@ describe("looks", function()
         assert.is_true(Logic.Freshness(60) < 1)
         assert.are.equal(0.35, Logic.Freshness(90))
         assert.are.equal(0.35, Logic.Freshness(500))
+        -- A source that sends less often fades later.
+        assert.are.equal(1, Logic.Freshness(75, 150))
+        assert.is_true(Logic.Freshness(100, 150) < 1)
+        assert.are.equal(0.35, Logic.Freshness(150, 150))
     end)
 
     it("keeps badges even and growing", function()

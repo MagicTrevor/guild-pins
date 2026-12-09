@@ -2,6 +2,16 @@
 
 Versions follow [semantic versioning](https://semver.org/). From 1.0 on, the message format (PROTOCOL.md) only grows at the end, so every 1.x reads every other 1.x.
 
+## Unreleased
+
+### New
+
+- **Guildon and OpenMap users show too:** guildmates who share their spot with Guildon: Map & Members or OpenMap instead of Guild Pins appear as dots, read from those addons' own messages. Neither addon is needed, and Guild Pins sends nothing in their formats. Guildon shares only while one of its users is looking, so its users come and go. Their tooltip says "Seen through Guildon" or "Seen through OpenMap". A setting turns it off.
+
+### Under the hood
+
+- Messages go through a list of sources (`Sources.lua`), one parser per addon, each tested.
+
 ## 0.4.0 (2026-12-08)
 
 > **Updating:** the addon folder is now `GuildPins` (was `DaylightUI_GuildPins`). Delete the old folder. Settings start from defaults once.

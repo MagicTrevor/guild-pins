@@ -111,11 +111,12 @@ end
 -- Looks.
 ------------------------------------------------------------------------
 
--- How solid a dot is for news this old: full until 45 seconds, then down
--- to 35% at 90 seconds (when it goes away).
-function Logic.Freshness(age)
-    if age <= 45 then return 1 end
-    return math.max(0.35, 1 - (age - 45) / 45 * 0.65)
+-- How solid a dot is for news this old: full until half its source's
+-- staleness (45 of Guild Pins' 90 seconds), then down to 35% when it goes away.
+function Logic.Freshness(age, stale)
+    local half = (stale or 90) / 2
+    if age <= half then return 1 end
+    return math.max(0.35, 1 - (age - half) / half * 0.65)
 end
 
 -- A zone badge's diameter for a count: the dot size plus 4, then a step up

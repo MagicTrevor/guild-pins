@@ -12,8 +12,7 @@ local ADDON, ns = ...
 local Logic = ns.Logic
 local L = ns.L
 
-ns.PREFIX = "DUIGuildPins"          -- addon message prefix (16 characters at most)
-local STALE     = 90                -- seconds without news before a pin goes away
+ns.PREFIX = ns.Sources.native.prefix   -- addon message prefix (Sources.lua)
 local HEARTBEAT = 30                -- send at least this often, even when standing still
 local MOVED     = 0.002             -- smallest change in map position worth sending (a few yards)
 local REPLY_GAP = 15                -- seconds: answer a "who is where?" at most this often
@@ -38,6 +37,7 @@ ns.DEFAULTS = {
     dotColor  = "class",  -- class (each guildmate's class color) or accent (one color)
     dotAlpha  = 1,        -- 0.4 to 1
     fade      = true,     -- fade dots whose news is getting old
+    others    = true,     -- read other guild map addons' messages (Sources.lua)
 }
 
 ------------------------------------------------------------------------
@@ -138,7 +138,8 @@ function ns.Refresh() end
 ------------------------------------------------------------------------
 -- Guildmates we have heard from.
 -- members[key] = { name, full, mapID, x, y, class, level, version, dead,
---                  seen, cont, world, stamp }
+--                  seen, cont, world, stamp, source }
+-- "source" is the Sources.lua entry they were last heard through.
 -- "key" (and "name") is ns.Key(sender), the name without its realm; "full"
 -- is the sender as the game gave it. "stamp" goes up each time the position changes.
 ------------------------------------------------------------------------
@@ -312,18 +313,21 @@ end
 local parsed = {}   -- reused for every message: nothing is kept from it
 
 local function onMessage(prefix, text, channel, sender)
-    if prefix ~= ns.PREFIX or channel ~= "GUILD" then return end
+    local source = ns.Sources.byPrefix[prefix]
+    if not source or not source.channels[channel] then return end
     if issecret(text) or issecret(sender) or not text or not sender then return end
     if isMe(sender) then return end
+    if source.setting and not ns.Get(source.setting) then return end
 
     local key = ns.Key(sender)
-    local kind, p = Logic.Parse(text, parsed)
+    local kind, p = source.parse(text, parsed)
     if kind == "Q" then
-        onHello()
+        if source == ns.Sources.native then onHello() end
         return
     end
+    local m = members[key]
     if kind == "L" then
-        if members[key] then
+        if m and m.source == source then
             members[key] = nil
             ns.RosterChanged()   -- they move back to the zone counts
         end
@@ -334,20 +338,27 @@ local function onMessage(prefix, text, channel, sender)
     if not C_Map.GetMapInfo(p.mapID) then return end
 
     local now = GetTime()
+    -- Someone heard through Guild Pins itself (or another better source)
+    -- isn't moved by a second addon's news while the first is fresh.
+    if m and m.source ~= source and m.source.rank < source.rank
+        and now - m.seen < m.source.stale then
+        return
+    end
     local mapID, x, y, class, level, version = p.mapID, p.x, p.y, p.class, p.level, p.version
 
-    local m = members[key]
     if not m then
         -- "full" is the sender as the game gave it, for whispers and invites.
         m = { name = key, full = sender, stamp = 0 }
         members[key] = m
-        noteVersion(version)
         ns.RosterChanged()       -- they leave the zone counts
     end
+    if source == ns.Sources.native and m.version ~= version then noteVersion(version) end
+    local moved = m.source ~= source
+    m.source = source
     m.seen, m.version = now, version
     -- A heartbeat from someone standing still changes nothing on the map.
-    if m.mapID == mapID and m.x == x and m.y == y and m.class == class and m.level == level
-        and m.dead == p.dead then
+    if not moved and m.mapID == mapID and m.x == x and m.y == y and m.class == class
+        and m.level == level and m.dead == p.dead then
         return
     end
     m.dead = p.dead
@@ -362,7 +373,7 @@ end
 local function sweep()
     local now, removed = GetTime(), false
     for key, m in pairs(members) do
-        if now - m.seen > STALE then
+        if now - m.seen > m.source.stale then
             members[key] = nil
             removed = true
         end
@@ -392,6 +403,15 @@ function ns.OnSettingChanged(key)
     ns.Settings(true)
     if key == "interval" then startTicker() end
     if key == "share" or key == "afk" or key == "pvp" then try(tick, true) end
+    -- A source turned off: its dots go now, not when they go stale.
+    local dropped = false
+    for k, m in pairs(members) do
+        if m.source.setting and not ns.Get(m.source.setting) then
+            members[k] = nil
+            dropped = true
+        end
+    end
+    if dropped then ns.RosterChanged() end
     ns.Refresh()
 end
 
@@ -408,8 +428,9 @@ function ns.List()
     for _, key in ipairs(keys) do
         local m = members[key]
         local info = C_Map.GetMapInfo(m.mapID)
-        print(string.format("  %s%s|r %s%s (%.0f, %.0f)|r", Look.Hex(C.VALUE), m.name, Look.Hex(C.LABEL),
-            info and info.name or "?", m.x * 100, m.y * 100))
+        local via = m.source ~= ns.Sources.native and ("  " .. m.source.name) or ""
+        print(string.format("  %s%s|r %s%s (%.0f, %.0f)|r%s", Look.Hex(C.VALUE), m.name, Look.Hex(C.LABEL),
+            info and info.name or "?", m.x * 100, m.y * 100, via))
     end
     if ns.Get("zones") then
         local groups, unmatched = ns.RosterByZone()
@@ -481,7 +502,9 @@ function ns.Start()
 
     myName = ns.Short(UnitName("player"))
 
-    C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX)
+    for _, source in ipairs(ns.Sources.list) do
+        C_ChatInfo.RegisterAddonMessagePrefix(source.prefix)
+    end
 
     local events = CreateFrame("Frame")
     events:RegisterEvent("CHAT_MSG_ADDON")

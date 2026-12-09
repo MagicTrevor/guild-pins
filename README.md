@@ -38,6 +38,7 @@ Guild Pins puts a dot on your maps for every guildmate who runs it, at their exa
 - On the minimap, guildmates just off the edge (up to 1500 yards) show as a fainter dot on the rim, pointing their way.
 - Old news fades; dead or ghost guildmates turn gray.
 - Click a dot to whisper. Right-click to whisper, invite, or set a map pin on their spot.
+- Guildmates who share their spot with [Guildon](https://www.curseforge.com/wow/addons/guildon) or [OpenMap](https://www.curseforge.com/wow/addons/openmap) instead show too, read from those addons' own messages (see the FAQ). You don't need either addon.
 
 **Everyone else online, by zone**
 
@@ -93,6 +94,7 @@ Without Daylight UI: **Options > AddOns > Guild Pins**. With Daylight UI: its op
 | | Stop while AFK | On |
 | | Stop while flagged for PvP | Off |
 | World map | Show guildmates | On |
+| | Show users of other guild map addons (Guildon, OpenMap) | On |
 | | Show everyone else by zone | On |
 | | Zone note corner | Top left |
 | | Show names over dots | Off |
@@ -135,6 +137,9 @@ The zone counts for guildmates without Guild Pins come from the guild roster, wh
 **Why don't I see some guildmates as dots?**
 Exact spots only come from guildmates who run Guild Pins. Everyone else online shows in the zone counts. Group members are left to the game's own icons.
 
+**Which guildmates without Guild Pins show as dots?**
+Those who share their spot with Guildon or OpenMap. Guild Pins reads those addons' position messages and never sends in their format, so they don't see you unless you share with their addon too. OpenMap users show once they turn on its "Share where you are". Guildon shares a position only while another Guildon user is looking at a map near it, so Guildon users come and go. Their tooltip says "Seen through Guildon" or "Seen through OpenMap". Turn off "Show users of other guild map addons" to hide them.
+
 **Can I see my guildmates without sharing my own location?**
 Yes. Turn off "Share my location"; you still see everyone who shares.
 
@@ -142,7 +147,7 @@ Yes. Turn off "Share my location"; you still see everyone who shares.
 No. The game doesn't give map positions there, and Guild Pins sends nothing from inside an instance.
 
 **A dot is faded. Why?**
-Its news is more than 45 seconds old (the guildmate may be on a loading screen or a flight). It goes away at 90 seconds. Turn off "Fade old dots" to keep them solid.
+Its news is more than 45 seconds old (the guildmate may be on a loading screen or a flight). It goes away at 90 seconds (150 for guildmates seen through Guildon or OpenMap, which send less often). Turn off "Fade old dots" to keep them solid.
 
 **Will it slow my game down?**
 It is built to stay out of the way: messages are tiny and rare, the world map redraws only while open, and the minimap only updates quickly while someone is near.
@@ -179,7 +184,7 @@ Before a commit, run:
 
 ```sh
 luacheck .    # lint, config in .luacheckrc
-busted        # tests for Logic.lua, in spec/
+busted        # tests for Logic.lua and Sources.lua, in spec/
 ```
 
 The GitHub check runs both on every push. For type checking in your editor, install [lua-language-server](https://luals.github.io/) and run `sh tools/fetch-types.sh` once: it fetches the WoW API annotations into `.types/`, which `.luarc.json` points at. `lua-language-server --check=.` should find no problems.
@@ -187,6 +192,7 @@ The GitHub check runs both on every push. For type checking in your editor, inst
 | File | What it holds |
 |---|---|
 | `Logic.lua` | Pure logic with no game calls: message format, versions, stacking, minimap math. Tested. |
+| `Sources.lua` | Where positions come from: Guild Pins' own messages and other addons' (Guildon, OpenMap), one parser each. Tested. |
 | `Core.lua` | Settings, sending and hearing positions. |
 | `Roster.lua` | Guildmates without the addon: the guild roster, matched to zones. |
 | `Map.lua` | The world map: dots, zone badges, the zone note. |
